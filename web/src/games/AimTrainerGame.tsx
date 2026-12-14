@@ -9,10 +9,11 @@ interface Props {
   onComplete: (res: GameCompletion) => void;
 }
 
+type AimMode = 'classic' | 'micro' | 'moving';
 const TARGET_TOTAL = 30;
-const TARGET_RADIUS = 28;
 
 export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
+  const [mode, setMode] = useState<AimMode>('classic');
   const [started, setStarted] = useState(false);
   const [remaining, setRemaining] = useState(TARGET_TOTAL);
   const [combo, setCombo] = useState(0);
@@ -21,10 +22,19 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const sizeRef = useRef({ w: 720, h: 420 });
+  const sizeRef = useRef({ w: 720, h: 430 });
 
   const fxRef = useRef(new FxLayer());
-  const targetRef = useRef({ x: 360, y: 210, prevX: 360, prevY: 210, spawnedAt: 0 });
+  const targetRef = useRef({
+    x: 360,
+    y: 215,
+    vx: 0,
+    vy: 0,
+    prevX: 360,
+    prevY: 215,
+    spawnedAt: 0,
+  });
+  const modeRef = useRef<AimMode>('classic');
   const runStartRef = useRef(0);
   const lastHitRef = useRef(0);
   const hitTimesRef = useRef<number[]>([]);
@@ -33,9 +43,12 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
   const missesRef = useRef(0);
   const trailAlphaRef = useRef(0);
 
+  modeRef.current = mode;
+  const targetRadius = mode === 'micro' ? 17 : 27;
+
   const spawnNextTarget = (fromX: number, fromY: number) => {
     const { w, h } = sizeRef.current;
-    const pad = 54;
+    const pad = 56;
     let nx = pad + Math.random() * Math.max(100, w - pad * 2);
     let ny = pad + Math.random() * Math.max(100, h - pad * 2);
     for (let i = 0; i < 10; i++) {
@@ -43,9 +56,13 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
       nx = pad + Math.random() * Math.max(100, w - pad * 2);
       ny = pad + Math.random() * Math.max(100, h - pad * 2);
     }
+    const ang = Math.random() * Math.PI * 2;
+    const speed = modeRef.current === 'moving' ? 145 : 0;
     targetRef.current = {
       x: nx,
       y: ny,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
       prevX: fromX,
       prevY: fromY,
       spawnedAt: performance.now(),
@@ -82,20 +99,27 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
         if (ctx) {
           ctx.clearRect(0, 0, w, h);
 
-          // Subtle radial arena grid dots
-          ctx.fillStyle = 'rgba(255,255,255,0.045)';
+          // Move target in moving-targets mode
+          const t = targetRef.current;
+          const rad = modeRef.current === 'micro' ? 17 : 27;
+          if (t.vx !== 0 || t.vy !== 0) {
+            t.x += t.vx * dt;
+            t.y += t.vy * dt;
+            if (t.x < rad + 16 || t.x > w - rad - 16) t.vx *= -1;
+            if (t.y < rad + 16 || t.y > h - rad - 16) t.vy *= -1;
+          }
+
+          ctx.fillStyle = 'rgba(255,255,255,0.04)';
           for (let gx = 32; gx < w; gx += 44) {
             for (let gy = 32; gy < h; gy += 44) {
               ctx.fillRect(gx, gy, 1.5, 1.5);
             }
           }
 
-          // Fading laser tether between consecutive targets
-          const t = targetRef.current;
           if (trailAlphaRef.current > 0.02) {
-            trailAlphaRef.current = Math.max(0, trailAlphaRef.current - dt * 2.4);
+            trailAlphaRef.current = Math.max(0, trailAlphaRef.current - dt * 2.5);
             ctx.save();
-            ctx.strokeStyle = `rgba(6, 229, 255, ${trailAlphaRef.current * 0.45})`;
+            ctx.strokeStyle = `rgba(40, 220, 255, ${trailAlphaRef.current * 0.45})`;
             ctx.lineWidth = 2;
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
@@ -105,25 +129,22 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
             ctx.restore();
           }
 
-          // Active kinetic target with pop-in & shrinking approach ring
           const age = (now - t.spawnedAt) / 1000;
           const popScale = Math.min(1, 0.35 + age * 8.5);
-          const approachR = TARGET_RADIUS + Math.max(0, 26 - age * 52);
+          const approachR = rad + Math.max(0, 24 - age * 48);
 
-          // Outer approach timing halo
           ctx.save();
-          ctx.strokeStyle = 'rgba(6, 229, 255, 0.45)';
+          ctx.strokeStyle = 'rgba(40, 220, 255, 0.45)';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(t.x, t.y, approachR, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Glowing target orb
-          const r = TARGET_RADIUS * popScale;
+          const r = rad * popScale;
           const grad = ctx.createRadialGradient(t.x, t.y, 2, t.x, t.y, r);
           grad.addColorStop(0, '#FFFFFF');
-          grad.addColorStop(0.35, '#06E5FF');
-          grad.addColorStop(1, 'rgba(6, 229, 255, 0.16)');
+          grad.addColorStop(0.38, '#28DCFF');
+          grad.addColorStop(1, 'rgba(40, 220, 255, 0.16)');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.arc(t.x, t.y, r, 0, Math.PI * 2);
@@ -131,12 +152,9 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
 
           ctx.strokeStyle = '#67E8F9';
           ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(t.x, t.y, r, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
 
-          // Particles & labels
           fxRef.current.stepAndDraw(ctx, dt);
         }
       }
@@ -176,7 +194,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
     const t = targetRef.current;
     const dist = Math.hypot(px - t.x, py - t.y);
 
-    if (dist <= TARGET_RADIUS + 8) {
+    if (dist <= targetRadius + 8) {
       const now = performance.now();
       const splitMs = now - lastHitRef.current;
       lastHitRef.current = now;
@@ -195,8 +213,8 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
       setAvgMs(Math.round(runningMean));
 
       soundEngine.hit(nextCombo);
-      fxRef.current.burst(t.x, t.y, nextCombo >= 10 ? '#00E59B' : '#06E5FF', 16, 260);
-      fxRef.current.ring(t.x, t.y, '#06E5FF', 64);
+      fxRef.current.burst(t.x, t.y, nextCombo >= 10 ? '#34F5C5' : '#28DCFF', 16, 260);
+      fxRef.current.ring(t.x, t.y, '#28DCFF', 62);
       fxRef.current.popLabel(t.x, t.y - 18, `${Math.round(splitMs)}ms`, '#FFFFFF');
 
       if (nextLeft <= 0) {
@@ -207,6 +225,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
           rawValue: Math.round(runningMean * 10) / 10,
           durationMs,
           metadata: {
+            mode,
             targets: TARGET_TOTAL,
             misses: missesRef.current,
             accuracy_pct: acc,
@@ -221,13 +240,13 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
       missesRef.current += 1;
       setCombo(0);
       setMisses(missesRef.current);
-      fxRef.current.ring(px, py, '#FB7185', 38);
+      fxRef.current.ring(px, py, '#FB7185', 36);
       fxRef.current.popLabel(px, py - 12, 'MISS', '#FB7185');
     }
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-stage-enter">
       <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs">
         <div className="flex items-center gap-4">
           <span className="text-zinc-400">
@@ -236,7 +255,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
           </span>
           {avgMs !== null && (
             <span className="text-zinc-400">
-              Pace: <span className="font-mono-tabular font-bold text-cyan-300">{avgMs}ms</span>
+              Pace: <span className="font-mono-tabular font-bold text-[#28DCFF]">{avgMs}ms</span>
             </span>
           )}
         </div>
@@ -254,25 +273,49 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
 
       <div
         ref={wrapRef}
-        className="relative w-full h-[430px] rounded-[4px] arena-stage overflow-hidden select-none"
+        className="relative w-full h-[430px] rounded-2xl arena-stage overflow-hidden select-none"
       >
         {!started ? (
-          <div className="h-full flex flex-col items-center justify-center p-6 text-center space-y-4">
-            <div className="w-12 h-12 rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
-              <Crosshair className="w-6 h-6" />
+          <div className="h-full flex flex-col items-center justify-center p-6 text-center space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
+              <Crosshair className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="font-mono-tabular font-bold text-2xl text-white">Aim Trainer</h3>
+              <h3 className="font-display font-bold text-2xl text-white">Aim Trainer</h3>
               <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-                30 targets with shrinking approach rings. Hit cleanly for streak multipliers.
+                30 dynamic targets on a 120Hz particle arena. Select a range mode below.
               </p>
             </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {(
+                [
+                  ['classic', 'Classic'],
+                  ['micro', 'Micro Precision'],
+                  ['moving', 'Moving Targets'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMode(m)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition ${
+                    mode === m
+                      ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
+                      : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               onPointerDown={() => void startRange()}
-              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+              className="px-7 py-3 btn-primary text-xs cursor-pointer"
             >
-              Start Aim Trainer
+              Launch 30 Targets
             </button>
           </div>
         ) : (

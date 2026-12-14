@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Zap } from 'lucide-react';
+import { Volume2, Zap } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 
 export interface GameCompletion {
@@ -13,19 +13,21 @@ interface Props {
   onComplete: (res: GameCompletion) => void;
 }
 
-type Phase = 'idle' | 'charging' | 'go' | 'false_start' | 'split';
+type Phase = 'idle' | 'charging' | 'go' | 'decoy' | 'false_start' | 'split';
+type ReflexMode = 'visual' | 'audio' | 'gonogo';
 
 const TOTAL_TRIALS = 5;
 
 function speedTag(ms: number): { label: string; color: string } {
-  if (ms < 165) return { label: 'GODLIKE', color: 'text-cyan-300' };
+  if (ms < 165) return { label: 'PRO REFLEX', color: 'text-[#28DCFF]' };
   if (ms < 195) return { label: 'LIGHTNING', color: 'text-emerald-300' };
   if (ms < 235) return { label: 'SHARP', color: 'text-sky-300' };
-  if (ms < 285) return { label: 'SOLID', color: 'text-amber-300' };
+  if (ms < 285) return { label: 'AVERAGE', color: 'text-amber-300' };
   return { label: 'WARMING UP', color: 'text-zinc-400' };
 }
 
 export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
+  const [mode, setMode] = useState<ReflexMode>('visual');
   const [phase, setPhase] = useState<Phase>('idle');
   const [gantryLights, setGantryLights] = useState(0);
   const [trials, setTrials] = useState<number[]>([]);
@@ -50,28 +52,49 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
     setPhase('charging');
     setGantryLights(0);
 
-    // 5-light F1 charge cadence + random hold before flash
-    const stepMs = 240;
+    const stepMs = 220;
     for (let i = 1; i <= 5; i++) {
       timersRef.current.push(
         window.setTimeout(() => {
           setGantryLights(i);
-          soundEngine.gantryLight(i);
+          if (mode !== 'audio') soundEngine.gantryLight(i);
         }, i * stepMs)
       );
     }
 
-    const randomHoldMs = 750 + Math.random() * 2100;
+    const randomHoldMs = 700 + Math.random() * 2000;
+    const isDecoy = mode === 'gonogo' && Math.random() < 0.34;
+
     timersRef.current.push(
       window.setTimeout(() => {
         requestAnimationFrame(() => {
-          goTimeRef.current = performance.now();
-          soundEngine.goSnap();
-          setPhase('go');
+          if (isDecoy) {
+            soundEngine.tick(340, 0.08, 0.08);
+            setPhase('decoy');
+            timersRef.current.push(
+              window.setTimeout(() => {
+                // Player successfully ignored decoy -> fire real green signal after short hold
+                setPhase('charging');
+                timersRef.current.push(
+                  window.setTimeout(() => {
+                    requestAnimationFrame(() => {
+                      goTimeRef.current = performance.now();
+                      soundEngine.goSnap();
+                      setPhase('go');
+                    });
+                  }, 650 + Math.random() * 1100)
+                );
+              }, 1100)
+            );
+          } else {
+            goTimeRef.current = performance.now();
+            soundEngine.goSnap();
+            setPhase('go');
+          }
         });
       }, 5 * stepMs + randomHoldMs)
     );
-  }, []);
+  }, [mode]);
 
   const startRun = async () => {
     soundEngine.tick(760);
@@ -99,7 +122,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         void startRun();
         return;
       }
-      if (phase === 'charging') {
+      if (phase === 'charging' || phase === 'decoy') {
         clearAllTimers();
         soundEngine.error();
         setFalseStarts((f) => f + 1);
@@ -125,6 +148,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
             rawValue: Math.round(mean * 10) / 10,
             durationMs,
             metadata: {
+              mode,
               trials: nextTrials.map((t) => Math.round(t)),
               false_starts: falseStarts,
             },
@@ -134,7 +158,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         }
       }
     },
-    [phase, trials, falseStarts, launchTrial, onComplete]
+    [phase, trials, falseStarts, mode, launchTrial, onComplete]
   );
 
   useEffect(() => {
@@ -152,7 +176,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
     trials.length > 0 ? Math.round(trials.reduce((a, b) => a + b, 0) / trials.length) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-stage-enter">
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-2">
           {Array.from({ length: TOTAL_TRIALS }).map((_, idx) => {
@@ -162,7 +186,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
                 key={idx}
                 className={`px-3 py-1 rounded-lg border text-xs font-mono-tabular transition-all ${
                   val !== undefined
-                    ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200 font-bold'
+                    ? 'bg-[#28DCFF]/15 border-[#28DCFF]/40 text-[#28DCFF] font-bold'
                     : idx === trials.length && phase !== 'idle'
                     ? 'bg-white/[0.08] border-white/25 text-white'
                     : 'bg-white/[0.02] border-white/[0.06] text-zinc-500'
@@ -177,10 +201,10 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         <div className="text-xs text-zinc-400 font-mono-tabular">
           {runningAvg !== null ? (
             <>
-              Live Avg: <span className="text-cyan-300 font-bold">{runningAvg} ms</span>
+              Live Avg: <span className="text-[#28DCFF] font-bold">{runningAvg} ms</span>
             </>
           ) : (
-            'Click or Press Space'
+            'Click or Space'
           )}
         </div>
       </div>
@@ -189,38 +213,44 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         ref={stageRef}
         type="button"
         onPointerDown={(e) => handleAction(e)}
-        className={`relative w-full h-[410px] rounded-[4px] overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-6 select-none cursor-pointer ${
-          phase === 'go'
-            ? 'bg-emerald-400 border-2 border-white'
+        className={`relative w-full h-[410px] rounded-2xl overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-6 select-none cursor-pointer ${
+          phase === 'go' && mode !== 'audio'
+            ? 'bg-gradient-to-br from-emerald-400 to-[#28DCFF] border-2 border-white shadow-[0_0_80px_rgba(40,220,255,0.4)]'
+            : phase === 'go' && mode === 'audio'
+            ? 'bg-gradient-to-br from-[#28DCFF]/25 to-emerald-400/20 border-2 border-[#28DCFF]'
+            : phase === 'decoy'
+            ? 'bg-gradient-to-br from-blue-600/80 to-indigo-700/80 border-2 border-blue-300'
             : phase === 'charging'
-            ? 'bg-[#170B12] border border-rose-500/45'
+            ? 'bg-[#170B12] border border-rose-500/40'
             : phase === 'false_start'
             ? 'bg-[#221409] border border-amber-400/50 animate-shake'
-            : 'arena-stage hover:border-[#28DCFF]/60'
+            : 'arena-stage hover:border-white/25'
         }`}
       >
         {ripple && (
           <span
             key={ripple.key}
             style={{ left: ripple.x, top: ripple.y }}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-2 border-cyan-300/70 animate-ping"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-2 border-[#28DCFF]/80 animate-ping"
           />
         )}
 
-        {/* 5-Pod F1 Neural Gantry */}
         {phase !== 'idle' && (
-          <div className="flex items-center gap-3 mb-8 px-5 py-2.5 rounded-2xl bg-black/45 border border-white/10">
+          <div className="flex items-center gap-3 mb-7 px-5 py-2.5 rounded-2xl bg-black/45 border border-white/10">
             {[1, 2, 3, 4, 5].map((pod) => {
               const litRed = phase === 'charging' && gantryLights >= pod;
               const litGo = phase === 'go';
+              const litDecoy = phase === 'decoy';
               return (
                 <span
                   key={pod}
-                  className={`w-5 h-5 rounded-full transition-all duration-100 ${
+                  className={`w-4 h-4 rounded-full transition-all duration-100 ${
                     litGo
-                      ? 'bg-white shadow-[0_0_18px_#fff] scale-110'
+                      ? 'bg-white shadow-[0_0_16px_#fff] scale-110'
+                      : litDecoy
+                      ? 'bg-blue-400 shadow-[0_0_16px_#60a5fa]'
                       : litRed
-                      ? 'bg-rose-500 shadow-[0_0_16px_#f43f5e] scale-105'
+                      ? 'bg-rose-500 shadow-[0_0_14px_#f43f5e]'
                       : 'bg-zinc-800 border border-white/10'
                   }`}
                 />
@@ -230,58 +260,112 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         )}
 
         {phase === 'idle' && (
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
-              <Zap className="w-6 h-6" />
+          <div className="text-center space-y-5" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
+              {mode === 'audio' ? <Volume2 className="w-7 h-7" /> : <Zap className="w-7 h-7" />}
             </div>
             <div>
-              <h3 className="font-mono-tabular font-bold text-2xl text-white tracking-tight">
-                Reaction Time
-              </h3>
+              <h3 className="font-display font-bold text-2xl text-white">Reaction Time</h3>
               <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-                5 gantry lights charge, then hold. Strike the instant the stage turns green.
+                {mode === 'audio'
+                  ? 'Eyes closed / sound only: strike the instant you hear the sharp audio snap.'
+                  : mode === 'gonogo'
+                  ? 'Strike ONLY on Green. Ignore Blue decoy flashes!'
+                  : '5 lights charge, then silence. Trigger the moment the stage flashes green.'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-2 px-6 py-2.5 btn-primary text-xs">
-              Click or Press Space
-            </span>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {(
+                [
+                  ['visual', 'Visual Flash'],
+                  ['audio', 'Audio Cue'],
+                  ['gonogo', 'Go / No-Go'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMode(m)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition ${
+                    mode === m
+                      ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
+                      : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onPointerDown={() => void startRun()}
+              className="px-7 py-3 btn-primary text-xs cursor-pointer"
+            >
+              Start 5 Trials
+            </button>
           </div>
         )}
 
         {phase === 'charging' && (
           <div className="text-center space-y-1">
-            <div className="text-3xl font-display font-extrabold text-rose-200 tracking-tight">
-              {gantryLights < 5 ? 'Charging Lights...' : 'Hold For Signal...'}
+            <div className="text-3xl font-display font-bold text-rose-200">
+              {mode === 'audio' ? 'Listen Carefully...' : gantryLights < 5 ? 'Charging...' : 'Hold Steady...'}
             </div>
-            <p className="text-xs text-rose-300/75 uppercase tracking-widest">Do not jump the start</p>
+            <p className="text-xs text-rose-300/70 uppercase tracking-widest">
+              {mode === 'gonogo' ? 'Wait for Green (Ignore Blue)' : 'Do not anticipate'}
+            </p>
+          </div>
+        )}
+
+        {phase === 'decoy' && (
+          <div className="text-center space-y-1">
+            <div className="text-4xl font-display font-extrabold text-white">HOLD! (BLUE DECOY)</div>
+            <p className="text-xs text-blue-100">Wait for Green</p>
           </div>
         )}
 
         {phase === 'go' && (
           <div className="text-center">
-            <div className="text-6xl sm:text-7xl font-display font-extrabold text-zinc-950 tracking-tighter">
-              STRIKE!
+            <div className="text-6xl font-display font-extrabold text-zinc-950 tracking-tighter">
+              {mode === 'audio' ? 'NOW!' : 'STRIKE!'}
             </div>
           </div>
         )}
 
         {phase === 'false_start' && (
           <div className="text-center space-y-2">
-            <div className="text-4xl font-display font-extrabold text-amber-300">JUMP START!</div>
-            <p className="text-sm text-amber-200/80">You moved before the green signal. Tap to reset trial.</p>
+            <div className="text-3xl font-display font-extrabold text-amber-300">FALSE START!</div>
+            <p className="text-xs text-amber-200/80">Wait for the true signal. Click to retry this trial.</p>
           </div>
         )}
 
         {phase === 'split' && lastMs !== null && (
-          <div className="text-center space-y-2 animate-pop-in">
+          <div className="text-center space-y-3 animate-pop-in w-full max-w-xs">
             <div className={`text-xs font-bold uppercase tracking-[0.2em] ${speedTag(lastMs).color}`}>
               {speedTag(lastMs).label}
             </div>
-            <div className="text-6xl font-display font-extrabold font-mono-tabular text-white">
+            <div className="text-5xl font-display font-extrabold font-mono-tabular text-white">
               {Math.round(lastMs)}
-              <span className="text-2xl text-cyan-300 ml-1">ms</span>
+              <span className="text-xl text-[#28DCFF] ml-1">ms</span>
             </div>
-            <p className="text-xs text-zinc-400 pt-2">Tap or press Space for next light sequence</p>
+
+            {/* Live Benchmark Gauge */}
+            <div className="space-y-1 pt-1">
+              <div className="relative h-2 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-400 to-[#28DCFF] rounded-full transition-all duration-300"
+                  style={{ width: `${Math.max(12, Math.min(100, 100 - (lastMs - 120) / 2.5))}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] font-mono-tabular text-zinc-500">
+                <span>Avg 245ms</span>
+                <span>Pro 165ms</span>
+              </div>
+            </div>
+
+            <p className="text-xs text-zinc-400 pt-1">Click or Space for next trial</p>
           </div>
         )}
       </button>

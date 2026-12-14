@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Compass } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
+import { prepareCanvas } from '../lib/fx';
 import { scorePerceptAngle } from '../lib/scoring';
 import type { GameCompletion } from './ReactionTimeGame';
 
@@ -47,15 +48,25 @@ export function PerceptAngleGame({
   const [guessDeg, setGuessDeg] = useState<number>(90);
   const [score, setScore] = useState<number | null>(null);
 
-  const svgRef = useRef<SVGSVGElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const targetDegRef = useRef<number>(90);
+  const visualDegRef = useRef<number>(90);
+  const phaseRef = useRef(phase);
+  const specRef = useRef(spec);
   const runStartRef = useRef<number>(performance.now());
   const timerRef = useRef<number | null>(null);
   const lastDetentDegRef = useRef<number>(90);
 
+  targetDegRef.current = guessDeg;
+  phaseRef.current = phase;
+  specRef.current = spec;
+
   useEffect(() => {
     if (dailySpec) {
       setSpec(dailySpec);
-      setGuessDeg(Math.round(Math.random() * 359));
+      const initDeg = Math.round(Math.random() * 359);
+      setGuessDeg(initDeg);
+      visualDegRef.current = initDeg;
       setScore(null);
       setPhase('study');
       runStartRef.current = performance.now();
@@ -86,22 +97,142 @@ export function PerceptAngleGame({
     return () => window.removeEventListener('keydown', onKey);
   }, [phase]);
 
+  // Smooth 120fps Spring-Eased Gyroscope Canvas
+  useEffect(() => {
+    if (phase === 'idle') return;
+    let raf = 0;
+
+    const frame = () => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const size = 290;
+        const ctx = prepareCanvas(canvas, size, size);
+        if (ctx) {
+          ctx.clearRect(0, 0, size, size);
+          const cx = size / 2;
+          const cy = size / 2;
+
+          // Shortest-arc circular spring interpolation
+          let delta = ((targetDegRef.current - visualDegRef.current + 540) % 360) - 180;
+          visualDegRef.current = (visualDegRef.current + delta * 0.28 + 360) % 360;
+
+          // Outer dial face & concentric hairline rings
+          ctx.fillStyle = 'rgba(7, 10, 18, 0.72)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 122, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 78, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 72 precision compass ticks
+          for (let i = 0; i < 72; i++) {
+            const deg = i * 5;
+            const rad = (deg * Math.PI) / 180;
+            const major = deg % 30 === 0;
+            const r1 = major ? 110 : 116;
+            const r2 = 122;
+            ctx.strokeStyle = major ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+            ctx.lineWidth = major ? 1.5 : 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
+            ctx.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
+            ctx.stroke();
+          }
+
+          const s = specRef.current;
+          const drawRay = (deg: number, radius: number, color: string, width: number, dashed = false) => {
+            const rad = (deg * Math.PI) / 180;
+            const tx = cx + Math.cos(rad) * radius;
+            const ty = cy + Math.sin(rad) * radius;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            if (dashed) ctx.setLineDash([4, 5]);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            if (!dashed) {
+              ctx.fillStyle = color;
+              ctx.shadowColor = color;
+              ctx.shadowBlur = 12;
+              ctx.beginPath();
+              ctx.arc(tx, ty, 6.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          };
+
+          // Optical decoys during study
+          if (phaseRef.current === 'study') {
+            drawRay(s.decoy_deg_a, 78, 'rgba(255,255,255,0.18)', 2, true);
+            drawRay(s.decoy_deg_b, 78, 'rgba(255,255,255,0.18)', 2, true);
+          }
+
+          // Shaded error wedge on reveal
+          if (phaseRef.current === 'reveal') {
+            const a1 = (s.reference_deg * Math.PI) / 180;
+            const a2 = (visualDegRef.current * Math.PI) / 180;
+            let diff = ((visualDegRef.current - s.reference_deg + 540) % 360) - 180;
+            ctx.save();
+            ctx.fillStyle = 'rgba(52, 245, 197, 0.18)';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, 102, a1, a2, diff < 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Target ray
+          if (phaseRef.current === 'study' || phaseRef.current === 'reveal') {
+            drawRay(s.reference_deg, 104, '#34F5C5', 4);
+          }
+
+          // User rotating ray
+          if (phaseRef.current === 'adjust' || phaseRef.current === 'reveal') {
+            drawRay(visualDegRef.current, 104, '#FFB020', 3.5);
+          }
+
+          // Center jewel
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [phase]);
+
   const startStandalone = async () => {
     soundEngine.tick(760);
     if (onBeginRun) await onBeginRun();
     runStartRef.current = performance.now();
     const next = generateAngleSpec(difficulty);
     setSpec(next);
-    setGuessDeg(Math.round(Math.random() * 359));
+    const initDeg = Math.round(Math.random() * 359);
+    setGuessDeg(initDeg);
+    visualDegRef.current = initDeg;
     setScore(null);
     setPhase('study');
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => setPhase('adjust'), next.flash_ms);
   };
 
-  const updateAngleFromPointer = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (phase !== 'adjust' || !svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
+  const updateAngleFromPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (phase !== 'adjust' || !canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const rad = Math.atan2(e.clientY - cy, e.clientX - cx);
@@ -126,36 +257,23 @@ export function PerceptAngleGame({
         onComplete?.({
           rawValue: pts,
           durationMs,
-          metadata: { guess_deg: guessDeg, target_deg: spec.reference_deg },
+          metadata: { guess_deg: guessDeg, target_deg: spec.reference_deg, difficulty },
         });
       }, 1600);
     }
   };
 
-  const polar = (deg: number, radius: number) => {
-    const rad = (deg * Math.PI) / 180;
-    return {
-      x: 140 + Math.cos(rad) * radius,
-      y: 140 + Math.sin(rad) * radius,
-    };
-  };
-
-  const refTip = polar(spec.reference_deg, 102);
-  const decoyATip = polar(spec.decoy_deg_a, 74);
-  const decoyBTip = polar(spec.decoy_deg_b, 74);
-  const guessTip = polar(guessDeg, 102);
-
   return (
-    <div className="rounded-[4px] arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-between">
+    <div className="rounded-2xl arena-stage p-5 sm:p-7 min-h-[420px] flex flex-col justify-between animate-stage-enter">
       {phase === 'idle' ? (
-        <div className="my-auto text-center space-y-4">
-          <div className="w-12 h-12 mx-auto rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
-            <Compass className="w-6 h-6" />
+        <div className="my-auto text-center space-y-5">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
+            <Compass className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="font-mono-tabular font-bold text-2xl text-white">Angle Match</h3>
+            <h3 className="font-display font-bold text-2xl text-white">Angle Match</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-              Memorize the target vector past decoy lines, then rotate the gyroscope dial to match.
+              Memorize the target vector past decoy lines, then rotate the spring-damped gyroscope to match.
             </p>
           </div>
           <div className="flex items-center justify-center gap-1.5">
@@ -164,10 +282,10 @@ export function PerceptAngleGame({
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`px-3 py-1 rounded-[3px] text-[11px] font-mono-tabular uppercase border cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold uppercase border cursor-pointer transition ${
                   difficulty === d
-                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10 font-bold'
-                    : 'border-white/[0.12] text-zinc-500 hover:text-zinc-200'
+                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
+                    : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
                 }`}
               >
                 {d}
@@ -177,77 +295,28 @@ export function PerceptAngleGame({
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+            className="px-7 py-3 btn-primary text-xs cursor-pointer"
           >
             Show Target Angle
           </button>
         </div>
       ) : (
         <>
-          <div className="flex flex-col items-center my-auto">
-            <svg
-              ref={svgRef}
-              width={280}
-              height={280}
-              viewBox="0 0 280 280"
+          <div className="flex justify-center my-auto">
+            <canvas
+              ref={canvasRef}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId);
                 updateAngleFromPointer(e);
               }}
               onPointerMove={(e) => e.buttons === 1 && updateAngleFromPointer(e)}
+              style={{ width: '290px', height: '290px' }}
               className="cursor-grab active:cursor-grabbing touch-none select-none"
-            >
-              {/* Gyro outer rings & 72 precision ticks */}
-              <circle cx="140" cy="140" r="118" fill="rgba(0,0,0,0.45)" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" />
-              <circle cx="140" cy="140" r="76" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
-              {Array.from({ length: 72 }).map((_, i) => {
-                const deg = i * 5;
-                const major = deg % 30 === 0;
-                const p1 = polar(deg, major ? 108 : 113);
-                const p2 = polar(deg, 118);
-                return (
-                  <line
-                    key={i}
-                    x1={p1.x}
-                    y1={p1.y}
-                    x2={p2.x}
-                    y2={p2.y}
-                    stroke={major ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)'}
-                    strokeWidth={major ? 1.5 : 1}
-                  />
-                );
-              })}
-
-              {/* Optical bias decoys */}
-              {phase === 'study' && (
-                <>
-                  <line x1="140" y1="140" x2={decoyATip.x} y2={decoyATip.y} stroke="rgba(255,255,255,0.16)" strokeWidth="2" strokeDasharray="4 4" />
-                  <line x1="140" y1="140" x2={decoyBTip.x} y2={decoyBTip.y} stroke="rgba(255,255,255,0.16)" strokeWidth="2" strokeDasharray="4 4" />
-                </>
-              )}
-
-              {/* True vector */}
-              {(phase === 'study' || phase === 'reveal') && (
-                <>
-                  <line x1="140" y1="140" x2={refTip.x} y2={refTip.y} stroke="#00E59B" strokeWidth="4" strokeLinecap="round" />
-                  <circle cx={refTip.x} cy={refTip.y} r="6.5" fill="#00E59B" />
-                </>
-              )}
-
-              {/* User rotating reticle */}
-              {(phase === 'adjust' || phase === 'reveal') && (
-                <>
-                  <line x1="140" y1="140" x2={guessTip.x} y2={guessTip.y} stroke="#FFB020" strokeWidth="3.5" strokeLinecap="round" />
-                  <circle cx={guessTip.x} cy={guessTip.y} r="9" fill="#FFB020" stroke="#08090E" strokeWidth="2" />
-                </>
-              )}
-
-              <circle cx="140" cy="140" r="6" fill="#FFFFFF" />
-            </svg>
+            />
           </div>
 
           {phase === 'study' && (
-            <div className="text-center text-xs uppercase tracking-[0.2em] text-emerald-300 font-semibold">
+            <div className="text-center text-xs uppercase tracking-[0.2em] text-[#34F5C5] font-semibold">
               Encoding Orientation...
             </div>
           )}
@@ -255,12 +324,12 @@ export function PerceptAngleGame({
           {phase === 'adjust' && (
             <div className="space-y-3 pt-2">
               <div className="text-center text-xs text-zinc-400">
-                Drag directly around the gyroscope dial or tap <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular">←</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular">→</kbd>
+                Drag smoothly around dial or nudge with ← / → arrow keys
               </div>
               <button
                 type="button"
                 onClick={lockAngle}
-                className="w-full py-2.5 btn-primary text-xs cursor-pointer"
+                className="w-full py-3 btn-primary text-xs cursor-pointer"
               >
                 Lock Vector ({guessDeg.toFixed(1)}°)
               </button>
@@ -269,7 +338,7 @@ export function PerceptAngleGame({
 
           {phase === 'reveal' && score !== null && (
             <div className="pt-3 flex flex-wrap items-center justify-between gap-4 animate-pop-in">
-              <div className="flex items-center gap-4 text-sm font-mono-tabular">
+              <div className="flex items-center gap-5 text-sm font-mono-tabular">
                 <div>
                   <span className="text-zinc-400 text-xs block">Yours</span>
                   <span className="text-amber-300 font-bold text-lg">{guessDeg.toFixed(1)}°</span>
@@ -279,8 +348,8 @@ export function PerceptAngleGame({
                   <span className="text-emerald-300 font-bold text-lg">{spec.reference_deg.toFixed(1)}°</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Precision</span>
-                  <span className="text-white font-extrabold text-lg">{score.toFixed(1)} pts</span>
+                  <span className="text-zinc-400 text-xs block">Score</span>
+                  <span className="text-[#28DCFF] font-extrabold text-lg">{score.toFixed(1)} pts</span>
                 </div>
               </div>
 

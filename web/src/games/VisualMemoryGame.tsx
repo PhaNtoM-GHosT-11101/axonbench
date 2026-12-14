@@ -117,7 +117,7 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
         </div>
       </div>
 
-      <div className="rounded-[4px] arena-stage p-6 sm:p-8 flex flex-col items-center justify-center min-h-[410px] perspective-800">
+      <div className="rounded-2xl arena-stage p-6 sm:p-8 flex flex-col items-center justify-center min-h-[410px] perspective-800 animate-stage-enter">
         {phase === 'idle' ? (
           <div className="text-center space-y-4">
             <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">

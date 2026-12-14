@@ -25,8 +25,8 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
   const activeGame = games.find((g) => g.slug === selected);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
-      <div className="surface-card rounded-[4px] p-5 flex flex-wrap items-center justify-between gap-4">
+    <div className="max-w-4xl mx-auto space-y-5 animate-stage-enter">
+      <div className="surface-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-mono-tabular font-bold text-base uppercase tracking-widest text-white flex items-center gap-2">
             <Trophy className="w-4 h-4 text-amber-300" /> Global Rankings
@@ -50,7 +50,7 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
         </select>
       </div>
 
-      <div className="surface-card rounded-[4px] p-5">
+      <div className="surface-card rounded-2xl p-5">
         {loading ? (
           <div className="py-12 text-center font-mono-tabular text-xs text-zinc-400">Loading standings...</div>
         ) : rows.length === 0 ? (

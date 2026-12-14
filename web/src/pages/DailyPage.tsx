@@ -132,13 +132,12 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      {/* Crisp Perceptle Minimal Subheader */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.1]">
+    <div className="max-w-3xl mx-auto space-y-5 animate-stage-enter">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.08]">
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate(requestedDay ? '/archive' : '/')}
-            className="p-2 border border-white/[0.15] rounded-[3px] hover:border-white/40 text-zinc-300 cursor-pointer"
+            className="p-2 border border-white/[0.12] rounded-xl hover:border-white/35 text-zinc-300 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -167,7 +166,7 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
 
       {evaluation ? (
         <div className="space-y-6 animate-pop-in">
-          <div className="surface-card rounded-[4px] p-6 sm:p-8 space-y-6">
+          <div className="surface-card rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="font-mono-tabular text-xs uppercase tracking-widest text-[#28DCFF]">
@@ -242,7 +241,7 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
             </div>
           </div>
 
-          <div className="surface-card rounded-[4px] p-5 space-y-3">
+          <div className="surface-card rounded-2xl p-5 space-y-3">
             <h2 className="font-mono-tabular font-bold text-xs uppercase tracking-widest text-white flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-300" /> #{ch.challenge_number} Leaderboard
             </h2>

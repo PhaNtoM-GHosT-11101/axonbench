@@ -117,7 +117,7 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
       : 0;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl mx-auto space-y-5 animate-stage-enter">
       <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.1]">
         <div>
           <div className="font-mono-tabular font-bold text-sm tracking-[0.2em] text-white uppercase">

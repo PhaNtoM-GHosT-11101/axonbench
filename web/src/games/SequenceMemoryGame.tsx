@@ -154,7 +154,7 @@ export function SequenceMemoryGame({ onBeginRun, onComplete }: Props) {
       </div>
 
       <div
-        className={`rounded-[4px] arena-stage p-6 sm:p-10 flex flex-col items-center justify-center min-h-[410px] transition-colors ${
+        className={`rounded-2xl arena-stage p-6 sm:p-10 flex flex-col items-center justify-center min-h-[410px] transition-colors animate-stage-enter ${
           phase === 'input' ? 'border-[#28DCFF]/50' : ''
         }`}
       >

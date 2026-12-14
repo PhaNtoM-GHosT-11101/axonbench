@@ -45,12 +45,12 @@ export function ArchivePage({ todayUtc, onNavigate }: ArchivePageProps) {
   const days = lastNDaysUtc(todayUtc, 14);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-6 animate-stage-enter">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate('/')}
-            className="p-2 border border-white/[0.15] rounded-[3px] hover:border-white/40 text-zinc-300 cursor-pointer"
+            className="p-2 border border-white/[0.12] rounded-xl hover:border-white/35 text-zinc-300 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -63,7 +63,7 @@ export function ArchivePage({ todayUtc, onNavigate }: ArchivePageProps) {
         </div>
       </div>
 
-      <div className="divide-y divide-white/[0.08] border border-white/[0.14] rounded-[4px] bg-[#10141C]">
+      <div className="divide-y divide-white/[0.06] border border-white/[0.1] rounded-2xl bg-[#0F131C] overflow-hidden">
         {days.map((item, idx) => {
           const rec = attempts.get(item.day);
           const targetPath = idx === 0 ? '/daily' : `/daily?day=${item.day}`;

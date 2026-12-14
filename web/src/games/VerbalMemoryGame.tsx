@@ -131,7 +131,7 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
         </div>
       </div>
 
-      <div className="rounded-[4px] arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center overflow-hidden">
+      <div className="rounded-2xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center overflow-hidden animate-stage-enter">
         {phase === 'idle' ? (
           <div className="text-center space-y-4">
             <div className="w-12 h-12 mx-auto rounded-[4px] bg-amber-500/10 border border-amber-400/35 flex items-center justify-center text-amber-300">

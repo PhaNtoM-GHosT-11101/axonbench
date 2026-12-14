@@ -152,14 +152,14 @@ export function PerceptTempoGame({
       : 0;
 
   return (
-    <div className="rounded-[4px] arena-stage p-6 sm:p-9 min-h-[410px] flex flex-col items-center justify-center">
+    <div className="rounded-2xl arena-stage p-6 sm:p-9 min-h-[420px] flex flex-col items-center justify-center animate-stage-enter">
       {phase === 'idle' && (
-        <div className="text-center space-y-4">
-          <div className="w-12 h-12 mx-auto rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
-            <Radio className="w-6 h-6" />
+        <div className="text-center space-y-5">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
+            <Radio className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="font-mono-tabular font-bold text-2xl text-white">Beat Tempo</h3>
+            <h3 className="font-display font-bold text-2xl text-white">Beat Tempo</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
               Absorb the reference beats, then continue tapping the exact steady rhythm silently.
             </p>
@@ -170,10 +170,10 @@ export function PerceptTempoGame({
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`px-3 py-1 rounded-[3px] text-[11px] font-mono-tabular uppercase border cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold uppercase border cursor-pointer transition ${
                   difficulty === d
-                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10 font-bold'
-                    : 'border-white/[0.12] text-zinc-500 hover:text-zinc-200'
+                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
+                    : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
                 }`}
               >
                 {d}
@@ -183,7 +183,7 @@ export function PerceptTempoGame({
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+            className="px-7 py-3 btn-primary text-xs cursor-pointer"
           >
             Start Metronome
           </button>

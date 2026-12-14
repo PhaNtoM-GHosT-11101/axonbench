@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Keyboard, RotateCw } from 'lucide-react';
+import { Ghost, Keyboard, RotateCw } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 import { TYPING_PASSAGES } from './wordBank';
 import type { GameCompletion } from './ReactionTimeGame';
@@ -9,28 +9,46 @@ interface Props {
   onComplete: (res: GameCompletion) => void;
 }
 
+type TypingCategory = 'science' | 'words' | 'code';
+
+const WORD_SPRINTS = [
+  'velocity focus reflex rhythm precision memory signal matrix horizon delta vector neural spark calibration pulse engine kinetic sequence recall timing',
+  'prism cobalt zenith beacon momentum quantum crystal compass cascade inertia aperture mirror cipher spectrum orbital horizon vertex horizon steady flow',
+];
+
+const CODE_SNIPPETS = [
+  'pub fn normalize_score(raw: f64, mean: f64) -> f64 { let z = (raw - mean).abs(); (100.0 * (-0.04 * z).exp()).clamp(0.0, 100.0) }',
+  'const lerp = (a: number, b: number, t: number): number => a + (b - a) * Math.min(1, Math.max(0, t)); export async function syncRun() { return lerp(0, 100, 0.92); }',
+];
+
+function pickPassage(cat: TypingCategory): string {
+  if (cat === 'words') return WORD_SPRINTS[Math.floor(Math.random() * WORD_SPRINTS.length)];
+  if (cat === 'code') return CODE_SNIPPETS[Math.floor(Math.random() * CODE_SNIPPETS.length)];
+  return TYPING_PASSAGES[Math.floor(Math.random() * TYPING_PASSAGES.length)];
+}
+
 export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
-  const [passage, setPassage] = useState(
-    () => TYPING_PASSAGES[Math.floor(Math.random() * TYPING_PASSAGES.length)]
-  );
+  const [category, setCategory] = useState<TypingCategory>('science');
+  const [ghostWpm, setGhostWpm] = useState<number>(85);
+  const [passage, setPassage] = useState(() => pickPassage('science'));
   const [typed, setTyped] = useState('');
   const [errors, setErrors] = useState(0);
   const [liveWpm, setLiveWpm] = useState(0);
   const [wpmHistory, setWpmHistory] = useState<number[]>([]);
   const [focused, setFocused] = useState(true);
   const [caretPos, setCaretPos] = useState({ left: 0, top: 0 });
+  const [ghostPos, setGhostPos] = useState({ left: 0, top: 0 });
+  const [ghostIdx, setGhostIdx] = useState(0);
 
   const startMsRef = useRef<number | null>(null);
   const challengeStartedRef = useRef(false);
   const hiddenInputRef = useRef<HTMLInputElement>(null);
-  const textBoxRef = useRef<HTMLDivElement>(null);
   const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
     hiddenInputRef.current?.focus();
   }, [passage]);
 
-  // Gliding caret measurement
   useLayoutEffect(() => {
     const idx = Math.min(typed.length, passage.length - 1);
     const span = charRefs.current[idx];
@@ -42,25 +60,44 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
     }
   }, [typed, passage]);
 
+  useLayoutEffect(() => {
+    if (ghostWpm <= 0) return;
+    const idx = Math.min(ghostIdx, passage.length - 1);
+    const span = charRefs.current[idx];
+    if (span) {
+      setGhostPos({
+        left: ghostIdx >= passage.length ? span.offsetLeft + span.offsetWidth : span.offsetLeft,
+        top: span.offsetTop + 3,
+      });
+    }
+  }, [ghostIdx, ghostWpm, passage]);
+
   useEffect(() => {
     if (!startMsRef.current) return;
     const id = window.setInterval(() => {
       if (!startMsRef.current) return;
-      const mins = Math.max((performance.now() - startMsRef.current) / 60000, 0.01);
+      const elapsedMs = performance.now() - startMsRef.current;
+      const mins = Math.max(elapsedMs / 60000, 0.01);
       const wpm = Math.round(typed.length / 5 / mins);
       setLiveWpm(wpm);
       setWpmHistory((prev) => [...prev.slice(-24), wpm]);
-    }, 350);
-    return () => window.clearInterval(id);
-  }, [typed.length]);
 
-  const loadNewPassage = () => {
+      if (ghostWpm > 0) {
+        const charsPerMs = (ghostWpm * 5) / 60000;
+        setGhostIdx(Math.min(passage.length, Math.floor(elapsedMs * charsPerMs)));
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [typed.length, ghostWpm, passage.length]);
+
+  const resetWithCategory = (cat: TypingCategory) => {
     soundEngine.tick(720);
-    const next = TYPING_PASSAGES[Math.floor(Math.random() * TYPING_PASSAGES.length)];
-    setPassage(next);
+    setCategory(cat);
+    setPassage(pickPassage(cat));
     setTyped('');
     setErrors(0);
     setLiveWpm(0);
+    setGhostIdx(0);
     setWpmHistory([]);
     startMsRef.current = null;
     challengeStartedRef.current = false;
@@ -103,6 +140,8 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
         rawValue: netWpm,
         durationMs: Math.round(elapsedMs),
         metadata: {
+          category,
+          ghost_wpm: ghostWpm,
           raw_wpm: Math.round(passage.length / 5 / mins),
           accuracy_pct: Math.round(accuracy * 10) / 10,
           errors,
@@ -117,9 +156,10 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
       : Math.max(0, Math.round(((typed.length - errors) / typed.length) * 100));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-stage-enter">
+      {/* Mode + Ghost Racer Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-5 text-xs">
+        <div className="flex items-center gap-4 text-xs">
           <div>
             <span className="text-zinc-500">WPM </span>
             <span className="font-mono-tabular font-extrabold text-amber-300 text-lg">{liveWpm}</span>
@@ -129,7 +169,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
             <span className="font-mono-tabular font-bold text-emerald-300 text-sm">{liveAcc}%</span>
           </div>
           {wpmHistory.length >= 2 && (
-            <svg width="90" height="22" className="overflow-visible hidden sm:block">
+            <svg width="84" height="20" className="overflow-visible hidden sm:block">
               <polyline
                 fill="none"
                 stroke="#FFB020"
@@ -138,9 +178,9 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
                 strokeLinejoin="round"
                 points={wpmHistory
                   .map((v, i) => {
-                    const x = (i / Math.max(wpmHistory.length - 1, 1)) * 90;
+                    const x = (i / Math.max(wpmHistory.length - 1, 1)) * 84;
                     const max = Math.max(...wpmHistory, 80);
-                    const y = 20 - (v / max) * 18;
+                    const y = 18 - (v / max) * 16;
                     return `${x.toFixed(1)},${y.toFixed(1)}`;
                   })
                   .join(' ')}
@@ -149,18 +189,49 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={loadNewPassage}
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.07] cursor-pointer"
-        >
-          <RotateCw className="w-3.5 h-3.5" /> New Passage
-        </button>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex items-center gap-1 bg-white/[0.03] p-0.5 rounded-lg border border-white/[0.07]">
+            {(
+              [
+                ['science', 'Quotes'],
+                ['words', 'Words'],
+                ['code', 'Code'],
+              ] as const
+            ).map(([c, label]) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => resetWithCategory(c)}
+                className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition ${
+                  category === c ? 'bg-white/[0.12] text-white' : 'text-zinc-500 hover:text-zinc-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setGhostWpm((g) => (g === 0 ? 75 : g === 75 ? 105 : g === 105 ? 135 : 0))}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/10 border border-violet-400/30 text-violet-300 font-mono-tabular cursor-pointer"
+          >
+            <Ghost className="w-3.5 h-3.5" /> {ghostWpm > 0 ? `${ghostWpm} WPM` : 'Ghost Off'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => resetWithCategory(category)}
+            className="inline-flex items-center gap-1 text-zinc-400 hover:text-white px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.07] cursor-pointer"
+          >
+            <RotateCw className="w-3.5 h-3.5" /> Reset
+          </button>
+        </div>
       </div>
 
       <div
         onClick={() => hiddenInputRef.current?.focus()}
-        className="relative rounded-[4px] arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
+        className="relative rounded-2xl arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
       >
         <input
           ref={hiddenInputRef}
@@ -173,11 +244,19 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
           className="opacity-0 absolute inset-0 w-full h-full cursor-text"
         />
 
-        <div
-          ref={textBoxRef}
-          className="relative font-mono-tabular text-xl sm:text-2xl leading-[1.85] tracking-tight select-none max-w-3xl mx-auto"
-        >
-          {/* Smooth gliding caret */}
+        <div className="relative font-mono-tabular text-xl sm:text-2xl leading-[1.85] tracking-tight select-none max-w-3xl mx-auto">
+          {/* Ghost Pacemaker Caret */}
+          {ghostWpm > 0 && startMsRef.current !== null && (
+            <span
+              style={{
+                transform: `translate3d(${ghostPos.left}px, ${ghostPos.top}px, 0)`,
+                transition: 'transform 100ms linear',
+              }}
+              className="pointer-events-none absolute top-0 left-0 w-[2px] h-[1.45em] rounded-full bg-violet-400/70"
+            />
+          )}
+
+          {/* Smooth Gliding Player Caret */}
           {focused && (
             <span
               style={{
@@ -215,9 +294,9 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
           <Keyboard className="w-3.5 h-3.5 text-amber-400/70" />
           {typed.length === 0
             ? focused
-              ? 'Just start typing — timer triggers on your first keystroke'
-              : 'Click text area to focus keyboard'
-            : `${typed.length} / ${passage.length} characters`}
+              ? 'Just start typing to race the ghost pacemaker'
+              : 'Click passage to resume focus'
+            : `${typed.length} / ${passage.length} chars`}
         </div>
       </div>
     </div>

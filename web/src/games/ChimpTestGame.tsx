@@ -104,7 +104,7 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
         </div>
       </div>
 
-      <div className="rounded-[4px] arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-center">
+      <div className="rounded-2xl arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-center animate-stage-enter">
         {phase === 'idle' ? (
           <div className="text-center space-y-4">
             <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">

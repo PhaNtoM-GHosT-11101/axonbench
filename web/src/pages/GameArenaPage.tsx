@@ -124,12 +124,12 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.1]">
+    <div className="max-w-3xl mx-auto space-y-5 animate-stage-enter">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.08]">
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate('/')}
-            className="p-2 rounded-[3px] border border-white/[0.15] hover:border-white/40 text-zinc-300 cursor-pointer"
+            className="p-2 rounded-xl border border-white/[0.12] hover:border-white/35 text-zinc-300 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -184,16 +184,15 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
         renderGame()
       )}
 
-      {/* Minimal Architectural Discipline Switcher */}
       <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
         {allGames.map((item) => (
           <button
             key={item.id}
             onClick={() => onNavigate(`/play/${item.slug}`)}
-            className={`px-2.5 py-1 rounded-[3px] text-[11px] font-mono-tabular border transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
               item.id === game.id
                 ? 'bg-[#28DCFF]/15 border-[#28DCFF] text-[#28DCFF] font-semibold'
-                : 'bg-transparent border-white/[0.1] text-zinc-400 hover:border-white/30 hover:text-white'
+                : 'bg-white/[0.02] border-white/[0.08] text-zinc-400 hover:border-white/25 hover:text-white'
             }`}
           >
             {displayTitle(item)}
