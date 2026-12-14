@@ -73,17 +73,17 @@ export function simulateTrackTrajectory(params: {
 export function rankColor(grade: string): string {
   switch (grade) {
     case 'S+':
-      return 'text-cyan-300 border-cyan-400/50 bg-cyan-500/15';
+      return 'bg-[#00D4FF] text-[#0E0D0B] border-[#0E0D0B]';
     case 'S':
-      return 'text-emerald-300 border-emerald-400/50 bg-emerald-500/15';
+      return 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B]';
     case 'A':
-      return 'text-green-300 border-green-400/50 bg-green-500/15';
+      return 'bg-[#3DFFAE] text-[#0E0D0B] border-[#0E0D0B]';
     case 'B':
-      return 'text-amber-300 border-amber-400/50 bg-amber-500/15';
+      return 'bg-[#FF73E6] text-[#0E0D0B] border-[#0E0D0B]';
     case 'C':
-      return 'text-orange-300 border-orange-400/50 bg-orange-500/15';
+      return 'bg-[#FF4D2E] text-[#FFF6E5] border-[#0E0D0B]';
     default:
-      return 'text-rose-300 border-rose-400/50 bg-rose-500/15';
+      return 'bg-[#2A251F] text-[#FFF6E5] border-[#FFF6E5]/30';
   }
 }
 

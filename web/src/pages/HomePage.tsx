@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Calendar, Flame, Layers, Play, Sparkles, Trophy, Zap } from 'lucide-react';
-import { DISCIPLINE_META, getGameIcon } from '../games/registry';
+import { Flame, Play, Trophy, Zap } from 'lucide-react';
+import { CardArtwork } from '../components/CardArtwork';
+import { DISCIPLINE_META } from '../games/registry';
 import { formatRawMetric, rankColor } from '../lib/scoring';
 import type { DailyFetchResponse, GameCatalogItem, NeuroProfile } from '../types/api';
 
@@ -16,61 +17,99 @@ export function HomePage({ games, daily, profile, onNavigate }: HomePageProps) {
 
   const cognitive = games.filter((g) => g.category === 'cognitive');
   const perceptual = games.filter((g) => g.category === 'perceptual');
-  const shown =
-    tab === 'cognitive' ? cognitive : tab === 'perceptual' ? perceptual : games;
+  const shown = tab === 'cognitive' ? cognitive : tab === 'perceptual' ? perceptual : games;
 
   const xpLevel = Math.max(1, Math.floor((profile?.neuro_index ?? 0) / 100) + 1);
   const xpProgress = (profile?.neuro_index ?? 0) % 100;
 
   return (
-    <div className="space-y-9 animate-stage-enter">
-      {/* Bold Maximalist Dual Spotlight */}
-      <section className="grid lg:grid-cols-12 gap-5">
-        {/* Daily Challenge Maximalist Showcase */}
-        <div className="lg:col-span-7 relative rounded-3xl p-7 overflow-hidden border-2 border-[#FF3B9A]/40 bg-gradient-to-br from-[#28123A] via-[#171230] to-[#0D1426] shadow-[0_20px_55px_rgba(255,59,154,0.18)] flex flex-col justify-between gap-6">
-          <Calendar className="w-40 h-40 text-[#FF3B9A]/15 absolute -right-8 -bottom-8 -rotate-12 pointer-events-none" />
+    <div className="space-y-8 animate-stage-enter">
+      {/* Crawling Funky Arcade Marquee */}
+      <div className="overflow-hidden rounded-xl border-2 border-[#0E0D0B] bg-[#D9FF00] text-[#0E0D0B] py-2 shadow-[4px_4px_0px_#FF4D2E]">
+        <div className="animate-marquee font-mono-tabular text-xs font-extrabold uppercase tracking-widest flex items-center gap-8 px-4">
+          <span>⚡ REACTION TIME</span>
+          <span>★</span>
+          <span>🎯 AIM TRAINER</span>
+          <span>★</span>
+          <span>🧠 CHIMP TEST</span>
+          <span>★</span>
+          <span>⌨️ GHOST TYPING</span>
+          <span>★</span>
+          <span>🔥 DAILY #{daily?.challenge.challenge_number ?? '348'}</span>
+          <span>★</span>
+          <span>🥁 BEAT TEMPO</span>
+          <span>★</span>
+          <span>✂️ LINE SPLIT</span>
+          <span>★</span>
+          <span>⚡ REACTION TIME</span>
+          <span>★</span>
+          <span>🎯 AIM TRAINER</span>
+          <span>★</span>
+          <span>🧠 CHIMP TEST</span>
+          <span>★</span>
+          <span>⌨️ GHOST TYPING</span>
+          <span>★</span>
+          <span>🔥 DAILY #{daily?.challenge.challenge_number ?? '348'}</span>
+        </div>
+      </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 relative">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FF3B9A]/25 border border-[#FF3B9A]/50 text-pink-200 text-xs font-extrabold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" /> Daily #{daily?.challenge.challenge_number ?? '—'}
+      {/* Asymmetric Pop-Art Bento Hero */}
+      <section className="grid lg:grid-cols-12 gap-5 items-stretch">
+        {/* Main Warm Cream Editorial Poster Block */}
+        <div className="lg:col-span-8 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-7 sm:p-9 shadow-[7px_7px_0px_#D9FF00] flex flex-col justify-between gap-6 relative overflow-hidden">
+          {/* Decorative playful comic shapes */}
+          <div className="hidden sm:block absolute -right-10 -top-10 w-36 h-36 rounded-full bg-[#FF73E6] border-[3px] border-[#0E0D0B] pointer-events-none" />
+          <div className="hidden sm:block absolute right-14 top-16 w-12 h-12 rotate-12 bg-[#2E5BFF] border-[3px] border-[#0E0D0B] rounded-lg pointer-events-none" />
+
+          <div className="flex flex-wrap items-center gap-2.5 relative">
+            <span className="-rotate-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF4D2E] text-[#FFF6E5] border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] text-xs font-mono-tabular font-extrabold uppercase">
+              DAILY #{daily?.challenge.challenge_number ?? '—'} LIVE
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-mono-tabular font-bold">
-              <Flame className="w-3.5 h-3.5 fill-amber-300" /> {daily?.current_streak ?? 0}d Streak
+            <span className="rotate-1 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-extrabold">
+              <Flame className="w-3.5 h-3.5 fill-[#FF4D2E] text-[#FF4D2E]" /> {daily?.current_streak ?? 0}D STREAK
             </span>
           </div>
 
-          <div className="space-y-2 relative max-w-xl">
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight leading-tight">
-              Train Your{' '}
-              <span className="bg-gradient-to-r from-[#00E5FF] via-[#18FFB2] to-[#FFD600] bg-clip-text text-transparent">
-                Brain &amp; Instincts
-              </span>
+          <div className="relative space-y-2 max-w-xl">
+            <h1 className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.02] tracking-tight text-[#0E0D0B]">
+              Calibrate your{' '}
+              <span className="font-serif-funk italic font-normal text-5xl sm:text-6xl text-[#2E5BFF]">
+                weird
+              </span>{' '}
+              brain.
             </h1>
-            <p className="text-sm text-zinc-200/80">
-              Play today&apos;s 5-round Perceptle challenge or jump straight into all 8 Human Benchmark games.
+            <p className="text-sm sm:text-base font-medium text-[#0E0D0B]/75 max-w-lg">
+              Perceptle&apos;s 5 daily sensory puzzles + all 8 Human Benchmark tests, mashed into one fast arcade bench.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 relative">
+          <div className="flex flex-wrap items-center gap-3 relative pt-1">
             <button
               onClick={() => onNavigate('/daily')}
-              className="px-6 py-3 btn-hot text-sm inline-flex items-center gap-2 cursor-pointer"
+              className="px-6 py-3.5 btn-hot text-sm inline-flex items-center gap-2 cursor-pointer"
             >
-              <Play className="w-4 h-4 fill-zinc-950" />
+              <Play className="w-4 h-4 fill-[#FFF6E5]" />
               {daily?.completed
                 ? `Daily Score: ${daily.completed.total_score.toFixed(1)}`
                 : 'Play Daily Challenge'}
             </button>
 
             <button
-              onClick={() => onNavigate('/archive')}
-              className="px-4 py-3 btn-outline text-xs cursor-pointer"
+              onClick={() => onNavigate('/combine')}
+              className="px-6 py-3.5 btn-primary text-sm inline-flex items-center gap-2 cursor-pointer"
             >
-              Archive
+              <Zap className="w-4 h-4 fill-[#0E0D0B]" /> 5-Test Brain Sprint
+            </button>
+
+            <button
+              onClick={() => onNavigate('/archive')}
+              className="px-4 py-3.5 rounded-xl border-2 border-[#0E0D0B] bg-white hover:bg-[#3DFFAE] text-[#0E0D0B] font-mono-tabular font-extrabold text-xs shadow-[3px_3px_0px_#0E0D0B] transition cursor-pointer"
+            >
+              ARCHIVE
             </button>
 
             {daily?.completed && (
-              <span className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/35 border border-white/15 font-mono-tabular text-xs">
+              <span className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E0D0B] text-[#FFF6E5] font-mono-tabular text-xs font-bold">
                 <span>{daily.completed.emoji_grid}</span>
                 <span className={`px-1.5 py-0.5 rounded font-extrabold ${rankColor(daily.completed.rank_grade)}`}>
                   {daily.completed.rank_grade}
@@ -80,74 +119,71 @@ export function HomePage({ games, daily, profile, onNavigate }: HomePageProps) {
           </div>
         </div>
 
-        {/* 5-Stage Brain Sprint + Player XP Card */}
-        <div className="lg:col-span-5 relative rounded-3xl p-7 overflow-hidden border-2 border-[#00E5FF]/35 bg-gradient-to-br from-[#0F2638] via-[#12162E] to-[#130E26] shadow-[0_20px_55px_rgba(0,229,255,0.14)] flex flex-col justify-between gap-5">
-          <Zap className="w-40 h-40 text-[#00E5FF]/10 absolute -right-8 -bottom-8 rotate-12 pointer-events-none" />
-
-          <div className="flex items-center justify-between relative">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#00E5FF]/20 border border-[#00E5FF]/40 text-cyan-200 text-xs font-extrabold uppercase tracking-wider">
-              <Layers className="w-3.5 h-3.5" /> Brain Sprint
+        {/* Right Electric Cobalt Status Sticker Block */}
+        <div className="lg:col-span-4 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#2E5BFF] text-[#FFF6E5] p-6 sm:p-7 shadow-[7px_7px_0px_#FF73E6] flex flex-col justify-between gap-5">
+          <div className="flex items-center justify-between">
+            <span className="px-2.5 py-1 rounded-lg bg-[#0E0D0B] text-[#D9FF00] font-mono-tabular text-xs font-extrabold uppercase">
+              PLAYER CARD
             </span>
-            <button
-              onClick={() => onNavigate('/profile')}
-              className="px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-mono-tabular font-bold text-white hover:border-cyan-300 cursor-pointer"
-            >
-              LVL {xpLevel} · {profile?.tier ?? 'Initiate'}
-            </button>
+            <span className="font-mono-tabular text-xs font-bold text-[#FFF6E5]/85">
+              LVL {xpLevel}
+            </span>
           </div>
 
-          <div className="space-y-2 relative">
-            <h2 className="font-display font-extrabold text-2xl text-white">
-              Human Benchmark Combine
-            </h2>
-            <p className="text-xs text-zinc-300/80 leading-relaxed">
-              5 classic cognitive tests chained back-to-back into one Neuro-Index rating &amp; radar card.
-            </p>
-          </div>
-
-          {/* XP Progress Strip */}
-          <div className="space-y-1.5 relative">
-            <div className="flex justify-between text-[11px] font-mono-tabular text-zinc-300">
-              <span>Neuro-Index: <strong className="text-[#00E5FF]">{profile?.neuro_index ?? 0}</strong></span>
-              <span>{profile?.disciplines_completed ?? 0}/13 Unlocked</span>
+          <div>
+            <div className="text-xs font-mono-tabular uppercase tracking-wider text-[#FFF6E5]/75">
+              Neuro-Index Rating
             </div>
-            <div className="h-2.5 rounded-full bg-black/45 border border-white/10 overflow-hidden">
+            <div className="flex items-baseline gap-2.5 mt-1">
+              <span className="font-display font-extrabold text-5xl font-mono-tabular text-[#D9FF00]">
+                {profile?.neuro_index ?? 0}
+              </span>
+              <span className="font-serif-funk italic text-2xl text-[#FFF6E5]">
+                {profile?.tier ?? 'Initiate'}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[11px] font-mono-tabular font-bold">
+              <span>PROGRESS</span>
+              <span>{profile?.disciplines_completed ?? 0} / 13 GAMES</span>
+            </div>
+            <div className="h-4 rounded-lg bg-[#0E0D0B] border-2 border-[#0E0D0B] p-0.5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#00E5FF] via-[#18FFB2] to-[#FFD600] transition-all duration-500"
-                style={{ width: `${Math.max(8, xpProgress)}%` }}
+                className="h-full rounded-sm bg-[#3DFFAE] transition-all duration-500"
+                style={{ width: `${Math.max(10, xpProgress)}%` }}
               />
             </div>
           </div>
 
-          <div className="relative">
-            <button
-              onClick={() => onNavigate('/combine')}
-              className="w-full py-3 btn-primary text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" /> Start 5-Test Sprint
-            </button>
-          </div>
+          <button
+            onClick={() => onNavigate('/profile')}
+            className="w-full py-2.5 rounded-xl bg-[#FFF6E5] hover:bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] font-mono-tabular text-xs font-extrabold uppercase cursor-pointer transition"
+          >
+            Open Radar &amp; Badges →
+          </button>
         </div>
       </section>
 
-      {/* Spacious Maximalist Arcade Grid */}
+      {/* Filter Pills + Funky Color-Blocked Game Grid */}
       <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 bg-white/[0.04] p-1.5 rounded-2xl border border-white/[0.1]">
+          <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ['all', `All Games (${games.length})`],
-                ['cognitive', `Human Benchmark (${cognitive.length})`],
-                ['perceptual', `Perceptual Lab (${perceptual.length})`],
+                ['all', `ALL GAMES (${games.length})`],
+                ['cognitive', `HUMAN BENCHMARK (${cognitive.length})`],
+                ['perceptual', `PERCEPTUAL LAB (${perceptual.length})`],
               ] as const
             ).map(([id, label]) => (
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                className={`px-4 py-2 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
                   tab === id
-                    ? 'bg-gradient-to-r from-[#00E5FF] to-[#18FFB2] text-zinc-950 shadow-sm'
-                    : 'text-zinc-300 hover:text-white'
+                    ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[3px_3px_0px_#FF73E6]'
+                    : 'bg-[#171512] text-[#FFF6E5] border-[#FFF6E5]/30 hover:border-[#FFF6E5]'
                 }`}
               >
                 {label}
@@ -155,59 +191,59 @@ export function HomePage({ games, daily, profile, onNavigate }: HomePageProps) {
             ))}
           </div>
 
-          <span className="text-xs font-mono-tabular text-zinc-400">
-            Click any card to launch immediately
+          <span className="font-mono-tabular text-xs text-[#FFF6E5]/60">
+            PICK A TILE TO PLAY
           </span>
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {shown.map((game) => {
             const meta = DISCIPLINE_META[game.id];
-            const Icon = getGameIcon(game.id);
+            const textColor = meta.inkText ? 'text-[#0E0D0B]' : 'text-[#FFF6E5]';
+            const subTextColor = meta.inkText ? 'text-[#0E0D0B]/75' : 'text-[#FFF6E5]/80';
+
             return (
               <button
                 key={game.id}
                 onClick={() => onNavigate(`/play/${game.slug}`)}
-                className={`group relative overflow-hidden rounded-3xl p-6 text-left border-2 border-white/[0.1] bg-[#121124] bg-gradient-to-br ${meta.cardGradient} transition-all duration-200 hover:-translate-y-1 ${meta.borderGlow} flex flex-col justify-between gap-5 min-h-[188px] cursor-pointer`}
+                style={{
+                  backgroundColor: meta.bgHex,
+                  boxShadow: `6px 6px 0px ${meta.shadowColor}`,
+                }}
+                className={`group rounded-3xl p-5 text-left border-[3px] border-[#0E0D0B] transition-all duration-150 hover:-translate-y-1 ${meta.tiltClass} flex flex-col justify-between gap-4 min-h-[210px] relative overflow-hidden cursor-pointer ${textColor}`}
               >
-                {/* Expressive Maximalist Corner Watermark */}
-                <Icon
-                  className="w-28 h-28 absolute -right-5 -bottom-5 opacity-[0.09] group-hover:opacity-[0.18] group-hover:scale-110 transition-all duration-300 pointer-events-none"
-                  style={{ color: meta.accentHex }}
-                />
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-lg border-2 text-[10px] font-mono-tabular font-extrabold uppercase tracking-wider ${meta.badgeClass}`}
+                  >
+                    {meta.codename}
+                  </span>
 
-                <div className="space-y-3 relative">
-                  <div className="flex items-center justify-between gap-2">
-                    <div
-                      className="w-11 h-11 rounded-2xl flex items-center justify-center border-2 border-white/15 bg-black/35 shadow-inner group-hover:scale-110 transition-transform"
-                      style={{ color: meta.accentHex }}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className={`text-[10px] font-mono-tabular font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full border ${meta.badgeClass}`}>
-                      {meta.codename}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="font-display font-extrabold text-xl text-white tracking-tight">
-                      {meta.plainTitle}
-                    </h3>
-                    <p className="text-xs text-zinc-300/85 mt-1 leading-snug">{meta.howToPlay}</p>
+                  {/* Custom Hand-Crafted SVG Artwork */}
+                  <div className="-mt-1 -mr-1 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-200">
+                    <CardArtwork id={game.id} inkText={meta.inkText} />
                   </div>
                 </div>
 
-                <div className="relative pt-2 flex items-center justify-between text-xs font-mono-tabular">
+                <div className="space-y-1">
+                  <h3 className="font-display font-extrabold text-xl tracking-tight leading-tight">
+                    {meta.plainTitle}
+                  </h3>
+                  <p className={`text-xs font-medium leading-snug ${subTextColor}`}>
+                    {meta.howToPlay}
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t-2 border-[#0E0D0B]/15 flex items-center justify-between text-xs font-mono-tabular font-extrabold">
                   {game.personal_best ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/40 border border-white/15 font-bold text-[#18FFB2]">
-                      <Trophy className="w-3.5 h-3.5 text-[#FFD600]" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0E0D0B] text-[#D9FF00]">
+                      <Trophy className="w-3 h-3 text-[#FF73E6]" />
                       {formatRawMetric(game.personal_best.best_raw_value, game.unit)}
                     </span>
                   ) : (
-                    <span className="font-bold text-white/80 group-hover:text-white transition-colors">
-                      Play Now →
-                    </span>
+                    <span>PLAY →</span>
                   )}
+                  <span className="opacity-65 uppercase text-[10px]">{game.unit}</span>
                 </div>
               </button>
             );

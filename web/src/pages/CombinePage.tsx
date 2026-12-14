@@ -120,33 +120,33 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
 
   return (
     <div className="max-w-3xl mx-auto space-y-5 animate-stage-enter">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.1]">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[#FFF6E5] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[5px_5px_0px_#2E5BFF]">
         <div>
-          <div className="font-mono-tabular font-bold text-sm tracking-[0.2em] text-white uppercase">
+          <div className="font-display font-extrabold text-lg text-[#0E0D0B] uppercase tracking-tight">
             HUMAN BENCHMARK COMBINE
           </div>
-          <div className="font-mono-tabular text-xs text-zinc-500">
+          <div className="font-mono-tabular text-xs text-[#0E0D0B]/70">
             5-Stage Cognitive Gauntlet
           </div>
         </div>
-        <span className="font-mono-tabular text-xs text-zinc-400">
+        <span className="px-3 py-1 rounded-xl bg-[#2E5BFF] text-[#FFF6E5] border-2 border-[#0E0D0B] font-mono-tabular text-xs font-extrabold">
           Stage {Math.min(allResults.length + (legResult ? 0 : 1), SPRINT_ORDER.length)} / {SPRINT_ORDER.length}
         </span>
       </div>
 
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-5 gap-2">
         {SPRINT_ORDER.map((gid, idx) => {
           const done = idx < allResults.length && (!legResult || idx < step);
           const active = idx === step && !finished;
           return (
             <div
               key={gid}
-              className={`py-1.5 px-2 border rounded-[3px] text-center font-mono-tabular text-[11px] truncate transition ${
+              className={`py-2 px-2 border-2 rounded-xl text-center font-mono-tabular text-[11px] font-extrabold truncate transition ${
                 done
-                  ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                  ? 'bg-[#3DFFAE] border-[#0E0D0B] text-[#0E0D0B]'
                   : active
-                  ? 'bg-[#28DCFF]/10 border-[#28DCFF] text-white font-semibold'
-                  : 'bg-transparent border-white/[0.1] text-zinc-500'
+                  ? 'bg-[#D9FF00] border-[#0E0D0B] text-[#0E0D0B] shadow-[3px_3px_0px_#FF4D2E]'
+                  : 'bg-[#181612] border-[#FFF6E5]/15 text-[#FFF6E5]/55'
               }`}
             >
               {idx + 1}. {displayTitle(gid).split(' ')[0]}
@@ -156,42 +156,42 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
       </div>
 
       {error && (
-        <div className="p-3 rounded-[3px] bg-rose-500/15 border border-rose-500/35 text-xs font-mono-tabular text-rose-200">
+        <div className="p-3.5 rounded-2xl bg-[#FF4D2E] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-bold text-[#FFF6E5]">
           {error}
         </div>
       )}
 
       {finished && finalNeuro ? (
-        <div className="surface-card rounded-[4px] p-6 sm:p-8 space-y-6 animate-pop-in">
+        <div className="rounded-3xl p-6 sm:p-8 space-y-6 animate-pop-in bg-[#181612] border-[3px] border-[#0E0D0B] shadow-[8px_8px_0px_#D9FF00]">
           <div className="grid md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-7 space-y-4">
-              <div className="font-mono-tabular text-xs uppercase tracking-widest text-[#28DCFF]">
+              <div className="inline-block px-2.5 py-0.5 rounded-full bg-[#3DFFAE] text-[#0E0D0B] border-2 border-[#0E0D0B] font-mono-tabular text-[11px] font-extrabold uppercase tracking-widest">
                 Combine Complete
               </div>
               <div>
-                <div className="text-5xl font-mono-tabular font-bold text-white">
+                <div className="text-5xl font-display font-extrabold font-mono-tabular text-[#D9FF00]">
                   {sprintMean.toFixed(1)}
-                  <span className="text-sm text-zinc-500 font-normal"> / 100</span>
+                  <span className="text-sm text-[#FFF6E5]/60 font-normal"> / 100</span>
                 </div>
-                <div className="text-xs font-mono-tabular text-zinc-300 mt-1">
-                  Neuro-Index: <span className="text-[#28DCFF] font-bold">{finalNeuro.neuro_index}</span> ({finalNeuro.tier})
+                <div className="text-xs font-mono-tabular text-[#FFF6E5]/85 mt-1">
+                  Neuro-Index: <span className="text-[#3DFFAE] font-extrabold">{finalNeuro.neuro_index}</span> ({finalNeuro.tier})
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {allResults.map((r) => {
                   const g = games.find((item) => item.id === r.game_id);
                   return (
                     <div
                       key={r.run_id}
-                      className="flex items-center justify-between px-3 py-2 border border-white/[0.08] bg-[#0C0F14] rounded-[3px] text-xs font-mono-tabular"
+                      className="flex items-center justify-between px-3.5 py-2.5 border-2 border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] rounded-xl text-xs font-mono-tabular"
                     >
-                      <span className="text-white">{displayTitle(r.game_id)}</span>
+                      <span className="font-display font-bold">{displayTitle(r.game_id)}</span>
                       <div className="flex items-center gap-3">
-                        <span className="text-zinc-400">
+                        <span className="font-bold text-[#0E0D0B]/70">
                           {g ? formatRawMetric(r.raw_value, g.unit) : r.raw_value}
                         </span>
-                        <span className={`px-1.5 py-0.5 border rounded-[2px] font-bold ${rankColor(r.rank_grade)}`}>
+                        <span className={`px-2 py-0.5 border-2 rounded-md font-extrabold ${rankColor(r.rank_grade)}`}>
                           {r.rank_grade}
                         </span>
                       </div>
@@ -222,16 +222,16 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
           </div>
         </div>
       ) : legResult && currentGame ? (
-        <div className="surface-card rounded-[4px] p-8 text-center space-y-5 animate-pop-in">
-          <div className="inline-flex items-center gap-2 font-mono-tabular text-xs uppercase tracking-widest text-emerald-300">
+        <div className="rounded-3xl p-8 text-center space-y-5 animate-pop-in bg-[#FFF6E5] text-[#0E0D0B] border-[3px] border-[#0E0D0B] shadow-[8px_8px_0px_#3DFFAE]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#3DFFAE] border-2 border-[#0E0D0B] font-mono-tabular text-xs font-extrabold uppercase tracking-wider text-[#0E0D0B]">
             <CheckCircle2 className="w-4 h-4" /> Stage {step + 1} Recorded
           </div>
           <div>
-            <h2 className="font-mono-tabular text-sm text-zinc-400">{displayTitle(currentGame)}</h2>
-            <div className="text-5xl font-mono-tabular font-bold text-white mt-2">
+            <h2 className="font-display font-bold text-sm text-[#0E0D0B]/70">{displayTitle(currentGame)}</h2>
+            <div className="text-5xl font-display font-extrabold font-mono-tabular text-[#0E0D0B] mt-2">
               {formatRawMetric(legResult.raw_value, currentGame.unit)}
             </div>
-            <div className="text-xs font-mono-tabular text-[#28DCFF] mt-1">
+            <div className="text-xs font-mono-tabular font-bold text-[#2E5BFF] mt-1">
               Top {Math.max(0.1, 100 - legResult.percentile).toFixed(1)}% · Grade {legResult.rank_grade}
             </div>
           </div>
@@ -247,7 +247,7 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
           </button>
         </div>
       ) : submitting ? (
-        <div className="surface-card rounded-[4px] p-12 text-center font-mono-tabular text-xs text-[#28DCFF]">
+        <div className="arena-stage rounded-3xl p-12 text-center font-mono-tabular text-xs font-bold text-[#D9FF00]">
           Recording telemetry...
         </div>
       ) : (

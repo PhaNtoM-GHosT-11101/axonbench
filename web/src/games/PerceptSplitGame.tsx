@@ -120,58 +120,59 @@ export function PerceptSplitGame({
           const barY = 48;
           const barH = 54;
 
-          // Sleek machined titanium bar
-          ctx.fillStyle = '#121826';
-          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-          ctx.lineWidth = 1.5;
+          // Vinyl black hardware bar with cream border
+          ctx.fillStyle = '#0E0D0B';
+          ctx.strokeStyle = '#FFF6E5';
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.roundRect(padX, barY, barW, barH, 10);
+          ctx.roundRect(padX, barY, barW, barH, 12);
           ctx.fill();
           ctx.stroke();
 
           const userX = padX + (visualPctRef.current / 100) * barW;
 
-          // Illuminated left fill gradient
-          const fillGrad = ctx.createLinearGradient(padX, 0, userX, 0);
-          fillGrad.addColorStop(0, 'rgba(40, 220, 255, 0.08)');
-          fillGrad.addColorStop(1, 'rgba(40, 220, 255, 0.34)');
+          // Bold acid-lime left fill ribbon
           ctx.save();
           ctx.beginPath();
-          ctx.roundRect(padX, barY, barW, barH, 10);
+          ctx.roundRect(padX, barY, barW, barH, 12);
           ctx.clip();
-          ctx.fillStyle = fillGrad;
+          ctx.fillStyle = '#D9FF00';
           ctx.fillRect(padX, barY, userX - padX, barH);
 
-          // Reveal error band & true emerald laser line
+          // Reveal error band & true mint guillotine line
           if (phaseRef.current === 'reveal') {
             const trueX = padX + (specRef.current.target_pct / 100) * barW;
-            ctx.fillStyle = 'rgba(52, 245, 197, 0.22)';
+            ctx.fillStyle = 'rgba(61, 255, 174, 0.38)';
             ctx.fillRect(Math.min(userX, trueX), barY, Math.abs(userX - trueX), barH);
-            ctx.strokeStyle = '#34F5C5';
-            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#3DFFAE';
+            ctx.lineWidth = 3.5;
             ctx.beginPath();
-            ctx.moveTo(trueX, barY - 6);
-            ctx.lineTo(trueX, barY + barH + 6);
+            ctx.moveTo(trueX, barY - 8);
+            ctx.lineTo(trueX, barY + barH + 8);
             ctx.stroke();
           }
           ctx.restore();
 
-          // Glowing laser blade + diamond handle
+          // Coral guillotine knife blade + handle knobs
           ctx.save();
-          ctx.strokeStyle = '#FFB020';
-          ctx.shadowColor = '#FFB020';
-          ctx.shadowBlur = 14;
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#FF4D2E';
+          ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.moveTo(userX, barY - 12);
           ctx.lineTo(userX, barY + barH + 12);
           ctx.stroke();
 
-          ctx.fillStyle = '#FFB020';
+          ctx.fillStyle = '#FF4D2E';
+          ctx.strokeStyle = '#FFF6E5';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(userX, barY - 14, 6, 0, Math.PI * 2);
-          ctx.arc(userX, barY + barH + 14, 6, 0, Math.PI * 2);
+          ctx.arc(userX, barY - 14, 6.5, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(userX, barY + barH + 14, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
           ctx.restore();
 
           fxRef.current.stepAndDraw(ctx, dt);
@@ -215,8 +216,8 @@ export function PerceptSplitGame({
     setScore(pts);
     soundEngine.fanfare(pts >= 85);
     const trueX = 28 + (spec.target_pct / 100) * (640 - 56);
-    fxRef.current.burst(trueX, 75, '#34F5C5', 18, 220);
-    fxRef.current.ring(trueX, 75, '#34F5C5', 52);
+    fxRef.current.burst(trueX, 75, '#3DFFAE', 18, 220);
+    fxRef.current.ring(trueX, 75, '#3DFFAE', 52);
     setPhase('reveal');
 
     if (!isDaily) {
@@ -232,28 +233,28 @@ export function PerceptSplitGame({
   };
 
   return (
-    <div className="rounded-2xl arena-stage p-6 sm:p-10 min-h-[420px] flex flex-col justify-center animate-stage-enter">
+    <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[420px] flex flex-col justify-center animate-stage-enter">
       {phase === 'idle' ? (
         <div className="text-center space-y-5">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
-            <Scissors className="w-7 h-7" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF73E6] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] rotate-3 flex items-center justify-center text-[#0E0D0B]">
+            <Scissors className="w-8 h-8 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="font-display font-bold text-2xl text-white">Line Split Caliper</h3>
-            <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-              Glide the spring-damped laser blade along the titanium span to match the target proportion.
+            <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Line Split Caliper</h3>
+            <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+              Slide the vermilion blade along the ink gauge bar to slice at the exact percentage.
             </p>
           </div>
-          <div className="flex items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-2">
             {(['normal', 'hard', 'extreme'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold uppercase border cursor-pointer transition ${
+                className={`px-4 py-1.5 rounded-xl text-xs font-display font-extrabold uppercase border-2 cursor-pointer transition ${
                   difficulty === d
-                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
-                    : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
+                    ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
+                    : 'bg-[#221E18] border-[#FFF6E5]/15 text-[#FFF6E5]/70 hover:text-[#FFF6E5]'
                 }`}
               >
                 {d}
@@ -263,7 +264,7 @@ export function PerceptSplitGame({
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-3 btn-primary text-xs cursor-pointer"
+            className="px-8 py-3 btn-primary text-sm cursor-pointer"
           >
             Start Split
           </button>
@@ -271,10 +272,10 @@ export function PerceptSplitGame({
       ) : (
         <div className="max-w-2xl mx-auto w-full space-y-6">
           <div className="text-center space-y-1">
-            <div className="text-xs uppercase tracking-[0.22em] text-zinc-400 font-semibold">
+            <div className="text-xs uppercase tracking-[0.22em] text-[#FFF6E5]/65 font-mono-tabular font-bold">
               Slice From Left Edge At
             </div>
-            <div className="text-5xl sm:text-6xl font-display font-extrabold font-mono-tabular text-[#28DCFF]">
+            <div className="text-5xl sm:text-6xl font-display font-extrabold font-mono-tabular text-[#D9FF00]">
               {spec.ratio_label}
             </div>
           </div>
@@ -295,16 +296,16 @@ export function PerceptSplitGame({
           />
 
           {phase === 'active' && (
-            <div className="space-y-2">
-              <div className="text-center text-[11px] text-zinc-500">
-                Drag across the bar or nudge with ← / → arrow keys
+            <div className="space-y-2.5">
+              <div className="text-center text-xs text-[#FFF6E5]/65">
+                Drag across the gauge or nudge with ← / → arrow keys
               </div>
               <button
                 type="button"
                 onClick={lockSplit}
                 className="w-full py-3 btn-primary text-xs cursor-pointer"
               >
-                Lock Laser Blade
+                Lock Blade
               </button>
             </div>
           )}
@@ -313,16 +314,16 @@ export function PerceptSplitGame({
             <div className="flex flex-wrap items-center justify-between gap-4 animate-pop-in">
               <div className="flex items-center gap-5 font-mono-tabular">
                 <div>
-                  <span className="text-zinc-400 text-xs block">Your Slice</span>
-                  <span className="text-amber-300 font-bold text-lg">{guessPct.toFixed(1)}%</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Your Slice</span>
+                  <span className="text-[#FF4D2E] font-extrabold text-xl">{guessPct.toFixed(1)}%</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Target</span>
-                  <span className="text-emerald-300 font-bold text-lg">{spec.ratio_label}</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Target</span>
+                  <span className="text-[#3DFFAE] font-extrabold text-xl">{spec.ratio_label}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Precision</span>
-                  <span className="text-[#28DCFF] font-extrabold text-lg">{score.toFixed(1)} pts</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Precision</span>
+                  <span className="text-[#D9FF00] font-extrabold text-xl">{score.toFixed(1)} pts</span>
                 </div>
               </div>
 

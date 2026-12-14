@@ -44,13 +44,6 @@ export function RadarChart({ pillars, size = 280 }: RadarChartProps) {
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="mx-auto overflow-visible">
-      <defs>
-        <radialGradient id="radarFill" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#00F0FF" stopOpacity="0.42" />
-          <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.16" />
-        </radialGradient>
-      </defs>
-
       {rings.map((ring) => {
         const ringPts = AXES.map((_, i) => {
           const p = pointAt(i, ring);
@@ -61,8 +54,9 @@ export function RadarChart({ pillars, size = 280 }: RadarChartProps) {
             key={ring}
             points={ringPts}
             fill="none"
-            stroke="rgba(255,255,255,0.09)"
-            strokeWidth="1"
+            stroke="rgba(255,246,229,0.16)"
+            strokeWidth="1.2"
+            strokeDasharray={ring === 50 ? '3 3' : undefined}
           />
         );
       })}
@@ -76,17 +70,18 @@ export function RadarChart({ pillars, size = 280 }: RadarChartProps) {
             y1={cy}
             x2={edge.x}
             y2={edge.y}
-            stroke="rgba(255,255,255,0.09)"
-            strokeWidth="1"
+            stroke="rgba(255,246,229,0.18)"
+            strokeWidth="1.2"
           />
         );
       })}
 
       <polygon
         points={polygonPoints}
-        fill="url(#radarFill)"
-        stroke="#00F0FF"
-        strokeWidth="2.2"
+        fill="#D9FF00"
+        fillOpacity="0.28"
+        stroke="#D9FF00"
+        strokeWidth="2.8"
         strokeLinejoin="round"
       />
 
@@ -95,12 +90,12 @@ export function RadarChart({ pillars, size = 280 }: RadarChartProps) {
         const lbl = labelAt(i);
         return (
           <g key={ax.key}>
-            <circle cx={pt.x} cy={pt.y} r="4" fill="#00F0FF" stroke="#07090F" strokeWidth="1.6" />
+            <circle cx={pt.x} cy={pt.y} r="5" fill="#FF73E6" stroke="#0E0D0B" strokeWidth="2" />
             <text
               x={lbl.x}
               y={lbl.y - 4}
               textAnchor="middle"
-              className="fill-slate-300 text-[11px] font-semibold"
+              className="fill-[#FFF6E5] text-[11px] font-display font-bold"
             >
               {ax.label}
             </text>
@@ -108,7 +103,7 @@ export function RadarChart({ pillars, size = 280 }: RadarChartProps) {
               x={lbl.x}
               y={lbl.y + 10}
               textAnchor="middle"
-              className="fill-cyan-300 text-[10px] font-mono-tabular font-bold"
+              className="fill-[#D9FF00] text-[10px] font-mono-tabular font-extrabold"
             >
               {pillars[ax.key].toFixed(0)}
             </text>

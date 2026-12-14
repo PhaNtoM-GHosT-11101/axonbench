@@ -101,7 +101,7 @@ export function App() {
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         {booting && games.length === 0 ? (
-          <div className="max-w-lg mx-auto py-24 text-center font-mono-tabular text-xs text-zinc-500">
+          <div className="max-w-lg mx-auto py-24 text-center font-mono-tabular text-xs font-bold text-[#D9FF00]">
             Initializing...
           </div>
         ) : pathname === '/daily' ? (
@@ -141,7 +141,7 @@ export function App() {
         )}
       </main>
 
-      <footer className="py-6 text-center text-[11px] font-mono-tabular text-zinc-600">
+      <footer className="py-6 text-center text-[11px] font-mono-tabular text-[#FFF6E5]/45">
         AxonBench · Rust + SQLite WAL · MIT Open Source
       </footer>
 

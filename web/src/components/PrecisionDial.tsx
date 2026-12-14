@@ -72,8 +72,8 @@ export function PrecisionDial({
           </span>
         )}
         <span
-          className={`w-[1.5px] rounded-full ${
-            major ? 'h-4 bg-zinc-400' : 'h-2 bg-zinc-700'
+          className={`w-[2px] rounded-full ${
+            major ? 'h-4 bg-[#FFF6E5]/75' : 'h-2 bg-[#FFF6E5]/25'
           }`}
         />
       </div>
@@ -82,41 +82,41 @@ export function PrecisionDial({
 
   return (
     <div className="space-y-3 select-none">
-      {/* Floating Digital Readout Pill */}
-      <div className="flex items-center justify-center gap-3">
+      {/* Tactile Arcade Readout Pill */}
+      <div className="flex items-center justify-center gap-2.5">
         <button
           type="button"
           onClick={() => commitValue(value - 5)}
-          className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] text-xs font-mono-tabular text-zinc-300 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl bg-[#221E18] hover:bg-[#D9FF00] hover:text-[#0E0D0B] border-2 border-[#FFF6E5]/20 text-xs font-mono-tabular font-bold text-[#FFF6E5] cursor-pointer transition"
         >
           -5
         </button>
         <button
           type="button"
           onClick={() => commitValue(value - 1)}
-          className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] text-xs font-mono-tabular text-zinc-300 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl bg-[#221E18] hover:bg-[#D9FF00] hover:text-[#0E0D0B] border-2 border-[#FFF6E5]/20 text-xs font-mono-tabular font-bold text-[#FFF6E5] cursor-pointer transition"
         >
           -1
         </button>
 
-        <div className="px-5 py-1.5 rounded-xl bg-[#110F26] border-2 border-[#00E5FF]/50 shadow-[0_0_24px_rgba(0,229,255,0.2)] min-w-[125px] text-center">
-          <span className="text-2xl font-display font-extrabold font-mono-tabular text-white">
+        <div className="px-5 py-1.5 rounded-2xl bg-[#FFF6E5] border-[2.5px] border-[#0E0D0B] shadow-[3px_3px_0px_#D9FF00] min-w-[130px] text-center">
+          <span className="text-2xl font-display font-extrabold font-mono-tabular text-[#0E0D0B]">
             {value}
           </span>
-          <span className="text-xs text-[#00E5FF] ml-1.5 font-bold">{unit}</span>
+          <span className="text-xs text-[#FF4D2E] ml-1.5 font-extrabold uppercase">{unit}</span>
         </div>
 
         <button
           type="button"
           onClick={() => commitValue(value + 1)}
-          className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] text-xs font-mono-tabular text-zinc-300 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl bg-[#221E18] hover:bg-[#D9FF00] hover:text-[#0E0D0B] border-2 border-[#FFF6E5]/20 text-xs font-mono-tabular font-bold text-[#FFF6E5] cursor-pointer transition"
         >
           +1
         </button>
         <button
           type="button"
           onClick={() => commitValue(value + 5)}
-          className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] text-xs font-mono-tabular text-zinc-300 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl bg-[#221E18] hover:bg-[#D9FF00] hover:text-[#0E0D0B] border-2 border-[#FFF6E5]/20 text-xs font-mono-tabular font-bold text-[#FFF6E5] cursor-pointer transition"
         >
           +5
         </button>
@@ -149,11 +149,11 @@ export function PrecisionDial({
           maskImage:
             'linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%)',
         }}
-        className="relative h-14 rounded-2xl bg-[#080B12] border border-white/[0.09] overflow-hidden cursor-grab active:cursor-grabbing touch-none"
+        className="relative h-14 rounded-2xl bg-[#0E0D0B] border-2 border-[#FFF6E5]/20 overflow-hidden cursor-grab active:cursor-grabbing touch-none"
       >
-        {/* Fixed center illuminated laser needle */}
-        <div className="pointer-events-none absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-[2px] bg-[#28DCFF] shadow-[0_0_14px_#28DCFF] z-10" />
-        <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 w-2.5 h-2 rounded-b-full bg-[#28DCFF] z-10" />
+        {/* Fixed center acid-lime needle */}
+        <div className="pointer-events-none absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-[2.5px] bg-[#D9FF00] z-10" />
+        <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 w-3 h-2.5 rounded-b-md bg-[#D9FF00] z-10" />
 
         {/* Gliding tick tape */}
         <div

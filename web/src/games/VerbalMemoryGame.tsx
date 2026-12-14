@@ -168,21 +168,21 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
     <div className="space-y-4 animate-stage-enter">
       <div className="flex items-center justify-between text-xs px-1">
         <div className="flex items-center gap-3">
-          <span className="text-zinc-300 font-semibold">
-            Streak: <span className="font-mono-tabular text-[#FFD600] font-extrabold text-base">{score}</span>
+          <span className="px-3 py-1 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/20 text-[#FFF6E5] font-bold">
+            Streak: <span className="font-mono-tabular text-[#D9FF00] font-extrabold text-sm">{score}</span>
           </span>
           {score >= 10 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#FF3B9A] to-[#FFD600] text-zinc-950 font-extrabold text-[11px]">
-              <Flame className="w-3 h-3 fill-zinc-950" /> x{score} FIRE
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FF4D2E] border-2 border-[#0E0D0B] text-[#FFF6E5] font-extrabold text-[11px] shadow-[2px_2px_0px_#D9FF00]">
+              <Flame className="w-3 h-3 fill-[#FFF6E5]" /> x{score} HOT
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/15">
           {Array.from({ length: 3 }).map((_, i) => (
             <Heart
               key={i}
               className={`w-4 h-4 transition-transform ${
-                i < lives ? 'text-[#FF3B9A] fill-[#FF3B9A]' : 'text-zinc-700 scale-90'
+                i < lives ? 'text-[#FF4D2E] fill-[#FF4D2E]' : 'text-[#FFF6E5]/20 scale-90'
               }`}
             />
           ))}
@@ -192,16 +192,16 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
       <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[420px] flex flex-col items-center justify-center overflow-hidden">
         {phase === 'idle' ? (
           <div className="text-center space-y-5">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-yellow-400/15 border-2 border-yellow-400/40 flex items-center justify-center text-[#FFD600]">
-              <BookOpen className="w-8 h-8" />
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#D9FF00] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#FF4D2E] -rotate-3 flex items-center justify-center text-[#0E0D0B]">
+              <BookOpen className="w-8 h-8 stroke-[2.5]" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white">Verbal Memory</h3>
-              <p className="text-xs text-zinc-300 max-w-md mx-auto mt-1.5">
-                Swipe cards <span className="text-[#FF3B9A] font-bold">← SEEN</span> or{' '}
-                <span className="text-[#18FFB2] font-bold">NEW →</span> (or press{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular">S</kbd> /{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular">N</kbd>).
+              <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Verbal Memory</h3>
+              <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-2">
+                Flick cards <span className="px-1.5 py-0.5 rounded bg-[#FF73E6] text-[#0E0D0B] font-extrabold">← SEEN</span> or{' '}
+                <span className="px-1.5 py-0.5 rounded bg-[#3DFFAE] text-[#0E0D0B] font-extrabold">NEW →</span> (or press{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-[#FFF6E5]/15 font-mono-tabular text-[#D9FF00]">S</kbd> /{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-[#FFF6E5]/15 font-mono-tabular text-[#D9FF00]">N</kbd>).
               </p>
             </div>
             <button
@@ -220,9 +220,9 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
             }`}
           >
             <div className="relative w-full h-52 flex items-center justify-center">
-              {/* Stacked deck shadow cards */}
-              <div className="absolute w-[88%] h-44 rounded-3xl bg-[#1A1633] border border-white/10 translate-y-4 scale-92 opacity-55" />
-              <div className="absolute w-[94%] h-44 rounded-3xl bg-[#1D193A] border border-white/12 translate-y-2 scale-96 opacity-80" />
+              {/* Stacked risograph deck cards */}
+              <div className="absolute w-[88%] h-44 rounded-3xl bg-[#E8DEC5] border-[2.5px] border-[#0E0D0B] translate-y-4 scale-92" />
+              <div className="absolute w-[94%] h-44 rounded-3xl bg-[#F4ECD7] border-[2.5px] border-[#0E0D0B] translate-y-2 scale-96" />
 
               {/* Active smooth GPU-driven card */}
               <div
@@ -253,30 +253,36 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
                   dragActiveRef.current = false;
                   applyCardTransform(0, false);
                 }}
-                className={`relative w-full h-46 rounded-3xl border-2 flex items-center justify-center select-none cursor-grab active:cursor-grabbing touch-none will-change-transform animate-pop-in ${
+                className={`relative w-full h-46 rounded-3xl border-[3px] border-[#0E0D0B] flex items-center justify-center select-none cursor-grab active:cursor-grabbing touch-none will-change-transform animate-pop-in ${
                   statusGlow === 'bad'
-                    ? 'bg-[#2A1020] border-[#FF3B9A] shadow-[0_16px_44px_rgba(255,59,154,0.3)]'
+                    ? 'bg-[#FF4D2E] shadow-[6px_6px_0px_#0E0D0B]'
                     : statusGlow === 'ok'
-                    ? 'bg-[#102924] border-[#18FFB2] shadow-[0_16px_44px_rgba(24,255,178,0.28)]'
-                    : 'bg-gradient-to-br from-[#231F45] to-[#141328] border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.65)]'
+                    ? 'bg-[#D9FF00] shadow-[6px_6px_0px_#3DFFAE]'
+                    : 'bg-[#FFF6E5] shadow-[7px_7px_0px_#D9FF00]'
                 }`}
               >
                 <span
                   ref={seenStampRef}
                   style={{ opacity: 0 }}
-                  className="pointer-events-none absolute top-4 left-4 px-3 py-1 rounded-xl border-2 border-[#FF3B9A] bg-[#FF3B9A]/15 text-[#FF3B9A] font-display font-extrabold text-xs tracking-widest -rotate-12"
+                  className="pointer-events-none absolute top-4 left-4 px-3 py-1 rounded-xl border-2 border-[#0E0D0B] bg-[#FF73E6] text-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] font-display font-extrabold text-xs tracking-widest -rotate-12"
                 >
                   SEEN
                 </span>
                 <span
                   ref={newStampRef}
                   style={{ opacity: 0 }}
-                  className="pointer-events-none absolute top-4 right-4 px-3 py-1 rounded-xl border-2 border-[#18FFB2] bg-[#18FFB2]/15 text-[#18FFB2] font-display font-extrabold text-xs tracking-widest rotate-12"
+                  className="pointer-events-none absolute top-4 right-4 px-3 py-1 rounded-xl border-2 border-[#0E0D0B] bg-[#3DFFAE] text-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] font-display font-extrabold text-xs tracking-widest rotate-12"
                 >
                   NEW
                 </span>
 
-                <div className="text-4xl sm:text-5xl font-display font-extrabold text-white tracking-tight px-4 text-center">
+                <div
+                  className={`${
+                    currentWord.length >= 10 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'
+                  } font-display font-extrabold tracking-tight px-6 text-center break-words max-w-full ${
+                    statusGlow === 'bad' ? 'text-[#FFF6E5]' : 'text-[#0E0D0B]'
+                  }`}
+                >
                   {currentWord}
                 </div>
               </div>
@@ -286,16 +292,16 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
               <button
                 type="button"
                 onClick={() => commitAnswer('seen')}
-                className="py-3.5 rounded-2xl bg-[#FF3B9A]/15 border-2 border-[#FF3B9A]/50 border-b-4 border-b-[#FF3B9A]/70 hover:bg-[#FF3B9A]/25 active:translate-y-0.5 text-pink-200 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
+                className="py-3.5 rounded-2xl bg-[#FF73E6] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#0E0D0B] hover:-translate-y-0.5 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#0E0D0B] font-display font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
               >
-                <ArrowLeft className="w-4 h-4" /> SEEN <span className="text-xs opacity-65">[S]</span>
+                <ArrowLeft className="w-4 h-4 stroke-[2.5]" /> SEEN <span className="text-xs font-mono-tabular opacity-75">[S]</span>
               </button>
               <button
                 type="button"
                 onClick={() => commitAnswer('new')}
-                className="py-3.5 rounded-2xl bg-[#18FFB2]/15 border-2 border-[#18FFB2]/50 border-b-4 border-b-[#18FFB2]/70 hover:bg-[#18FFB2]/25 active:translate-y-0.5 text-emerald-200 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
+                className="py-3.5 rounded-2xl bg-[#3DFFAE] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#0E0D0B] hover:-translate-y-0.5 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#0E0D0B] font-display font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
               >
-                NEW <span className="text-xs opacity-65">[N]</span> <ArrowRight className="w-4 h-4" />
+                NEW <span className="text-xs font-mono-tabular opacity-75">[N]</span> <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </button>
             </div>
           </div>

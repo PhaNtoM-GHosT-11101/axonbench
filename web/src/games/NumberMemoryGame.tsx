@@ -103,30 +103,30 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between text-xs px-1">
-        <span className="text-zinc-400">
+        <span className="px-3 py-1 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/15 text-[#FFF6E5] font-bold">
           Vault Depth:{' '}
-          <span className="font-mono-tabular text-violet-300 font-bold text-sm">
+          <span className="font-mono-tabular text-[#00D4FF] font-extrabold text-sm">
             {digitsCount} digits
           </span>
         </span>
       </div>
 
-      <div className="rounded-2xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center animate-stage-enter">
+      <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center animate-stage-enter">
         {phase === 'idle' && (
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">
-              <Hash className="w-6 h-6" />
+          <div className="text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#00D4FF] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] rotate-3 flex items-center justify-center text-[#0E0D0B]">
+              <Hash className="w-8 h-8 stroke-[2.5]" />
             </div>
             <div>
-              <h3 className="font-mono-tabular font-bold text-2xl text-white">Number Memory</h3>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-                Recall increasingly long digit strings before the timer expires.
+              <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Number Memory</h3>
+              <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+                Memorize increasingly long digit strings before the timer bar drains out.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+              className="px-8 py-3 btn-primary text-sm cursor-pointer"
             >
               Start Number Memory
             </button>
@@ -135,19 +135,19 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
 
         {phase === 'show' && (
           <div className="w-full max-w-lg text-center space-y-7 animate-pop-in">
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               {targetStr.split('').map((d, i) => (
                 <span
                   key={i}
-                  className="w-11 h-14 sm:w-12 sm:h-16 rounded-xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-3xl font-mono-tabular font-extrabold text-white shadow-[0_0_20px_rgba(157,107,255,0.2)]"
+                  className="w-12 h-15 sm:w-14 sm:h-18 rounded-2xl bg-[#FFF6E5] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] flex items-center justify-center text-3xl font-mono-tabular font-extrabold text-[#0E0D0B]"
                 >
                   {d}
                 </span>
               ))}
             </div>
-            <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+            <div className="w-full h-3 rounded-full bg-[#0E0D0B] border-2 border-[#FFF6E5]/20 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-violet-400 to-cyan-300 transition-none"
+                className="h-full bg-[#D9FF00] transition-none"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -156,23 +156,23 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
 
         {phase === 'input' && (
           <div className="w-full max-w-md text-center space-y-6 animate-pop-in">
-            <div className="text-xs uppercase tracking-[0.2em] text-zinc-400 font-semibold">
+            <div className="text-xs uppercase tracking-[0.2em] text-[#FFF6E5]/70 font-mono-tabular font-bold">
               Enter {digitsCount}-Digit Code (Keyboard or Pad)
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-1.5 min-h-[56px]">
+            <div className="flex flex-wrap items-center justify-center gap-2 min-h-[56px]">
               {Array.from({ length: Math.max(digitsCount, guessStr.length) }).map((_, i) => {
                 const ch = guessStr[i];
                 const isNext = i === guessStr.length;
                 return (
                   <span
                     key={i}
-                    className={`w-10 h-13 rounded-xl border flex items-center justify-center text-2xl font-mono-tabular font-bold transition ${
+                    className={`w-10 h-13 rounded-xl border-2 flex items-center justify-center text-2xl font-mono-tabular font-extrabold transition ${
                       ch
-                        ? 'bg-cyan-500/15 border-cyan-400/50 text-white'
+                        ? 'bg-[#D9FF00] border-[#0E0D0B] text-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
                         : isNext
-                        ? 'bg-white/[0.06] border-cyan-400/70 animate-pulse'
-                        : 'bg-white/[0.02] border-white/10 text-zinc-600'
+                        ? 'bg-[#26221C] border-[#D9FF00] animate-pulse'
+                        : 'bg-[#1A1713] border-[#FFF6E5]/15 text-[#FFF6E5]/30'
                     }`}
                   >
                     {ch ?? ''}
@@ -181,7 +181,7 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
               })}
             </div>
 
-            {/* Tactile Quick Keypad */}
+            {/* Tactile Hardware Keypad */}
             <div className="grid grid-cols-3 gap-2 max-w-[240px] mx-auto">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                 <button
@@ -191,7 +191,7 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
                     soundEngine.mechKey(n);
                     setGuessStr((s) => (s.length < 32 ? s + String(n) : s));
                   }}
-                  className="py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] font-mono-tabular font-bold text-white cursor-pointer"
+                  className="py-2.5 rounded-xl bg-[#26221C] hover:bg-[#332E26] border-2 border-[#0E0D0B] shadow-[inset_0_-3px_0_rgba(0,0,0,0.5)] font-mono-tabular font-extrabold text-[#FFF6E5] cursor-pointer active:translate-y-0.5"
                 >
                   {n}
                 </button>
@@ -199,7 +199,7 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
               <button
                 type="button"
                 onClick={() => setGuessStr((s) => s.slice(0, -1))}
-                className="py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 flex items-center justify-center cursor-pointer"
+                className="py-2.5 rounded-xl bg-[#1A1713] hover:bg-[#FF4D2E] hover:text-[#FFF6E5] border-2 border-[#0E0D0B] text-[#FFF6E5]/70 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <Delete className="w-4 h-4" />
               </button>
@@ -209,14 +209,14 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
                   soundEngine.mechKey(0);
                   setGuessStr((s) => (s.length < 32 ? s + '0' : s));
                 }}
-                className="py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] font-mono-tabular font-bold text-white cursor-pointer"
+                className="py-2.5 rounded-xl bg-[#26221C] hover:bg-[#332E26] border-2 border-[#0E0D0B] shadow-[inset_0_-3px_0_rgba(0,0,0,0.5)] font-mono-tabular font-extrabold text-[#FFF6E5] cursor-pointer active:translate-y-0.5"
               >
                 0
               </button>
               <button
                 type="button"
                 onClick={submitCode}
-                className="py-2.5 rounded-xl bg-cyan-400 text-zinc-950 font-bold text-xs uppercase tracking-wider cursor-pointer hover:brightness-105"
+                className="py-2.5 rounded-xl bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer hover:bg-[#3DFFAE]"
               >
                 OK
               </button>
@@ -227,7 +227,7 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
         {phase === 'feedback' && (
           <div className="text-center space-y-5 animate-pop-in">
             <div>
-              <div className="text-xs uppercase tracking-widest text-zinc-400 mb-2">Digit-by-Digit Comparison</div>
+              <div className="text-xs uppercase tracking-widest text-[#FFF6E5]/65 font-mono-tabular font-bold mb-2">Digit-by-Digit Comparison</div>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {targetStr.split('').map((expectedChar, idx) => {
                   const gotChar = guessStr[idx];
@@ -235,15 +235,15 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
                   return (
                     <div key={idx} className="flex flex-col items-center gap-1">
                       <span
-                        className={`w-9 h-11 rounded-lg border flex items-center justify-center font-mono-tabular font-bold text-lg ${
+                        className={`w-9 h-11 rounded-xl border-2 border-[#0E0D0B] flex items-center justify-center font-mono-tabular font-extrabold text-lg ${
                           match
-                            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-                            : 'bg-rose-500/20 border-rose-400/50 text-rose-300'
+                            ? 'bg-[#3DFFAE] text-[#0E0D0B]'
+                            : 'bg-[#FF4D2E] text-[#FFF6E5]'
                         }`}
                       >
                         {gotChar ?? '·'}
                       </span>
-                      <span className="text-[11px] font-mono-tabular text-zinc-400">{expectedChar}</span>
+                      <span className="text-[11px] font-mono-tabular font-bold text-[#FFF6E5]/70">{expectedChar}</span>
                     </div>
                   );
                 })}
@@ -252,7 +252,7 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
             <button
               type="button"
               onClick={finishRun}
-              className="px-7 py-3 rounded-xl bg-gradient-to-r from-violet-400 to-cyan-400 text-zinc-950 font-bold text-sm cursor-pointer"
+              className="px-7 py-3 btn-primary text-sm cursor-pointer"
             >
               Lock Score ({Math.max(1, digitsCount - 1)} Digits)
             </button>

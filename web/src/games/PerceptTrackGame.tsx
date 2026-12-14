@@ -99,7 +99,7 @@ export function PerceptTrackGame({
       ctx.clearRect(0, 0, w, h);
 
       // Subtle arena grid
-      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.strokeStyle = 'rgba(255,246,229,0.06)';
       ctx.lineWidth = 1;
       for (let gx = 40; gx < w; gx += 40) {
         ctx.beginPath();
@@ -109,8 +109,8 @@ export function PerceptTrackGame({
       }
 
       // Top & bottom elastic rails
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,246,229,0.28)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, 0.08 * h);
       ctx.lineTo(w, 0.08 * h);
@@ -120,8 +120,8 @@ export function PerceptTrackGame({
 
       // Right target wall
       const wallX = 0.94 * w;
-      ctx.strokeStyle = 'rgba(0, 229, 155, 0.5)';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#3DFFAE';
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(wallX, 0.08 * h);
       ctx.lineTo(wallX, 0.92 * h);
@@ -133,12 +133,12 @@ export function PerceptTrackGame({
       } else if (phase === 'reveal' && stepIdx < sim.points.length - 1) {
         stepIdx = Math.min(sim.points.length - 1, stepIdx + 2);
         if (stepIdx === sim.points.length - 1) {
-          fxRef.current.burst(wallX, sim.impactY * h, '#00E59B', 18, 220);
-          fxRef.current.ring(wallX, sim.impactY * h, '#00E59B', 44);
+          fxRef.current.burst(wallX, sim.impactY * h, '#3DFFAE', 18, 220);
+          fxRef.current.ring(wallX, sim.impactY * h, '#3DFFAE', 44);
         }
       }
 
-      // Comet glowing path
+      // Comet crisp path
       const occX = spec.occlusion_x * w;
       const maxDrawIdx =
         phase === 'aiming'
@@ -146,8 +146,9 @@ export function PerceptTrackGame({
           : Math.min(stepIdx, sim.points.length - 1);
 
       ctx.save();
-      ctx.strokeStyle = phase === 'reveal' ? '#00E59B' : '#06E5FF';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = phase === 'reveal' ? '#3DFFAE' : '#D9FF00';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       for (let i = 0; i <= maxDrawIdx; i++) {
         const pt = sim.points[i];
@@ -164,16 +165,17 @@ export function PerceptTrackGame({
         if ((p.y <= 0.095 || p.y >= 0.905) && !wallBouncedLast && p.x <= spec.occlusion_x) {
           wallBouncedLast = true;
           soundEngine.wallBounce();
-          fxRef.current.burst(p.x * w, p.y * h, '#06E5FF', 10, 140);
+          fxRef.current.burst(p.x * w, p.y * h, '#D9FF00', 10, 140);
         } else if (p.y > 0.12 && p.y < 0.88) {
           wallBouncedLast = false;
         }
       }
 
-      // Occlusion blackout panel (faded translucent in reveal so player sees inside!)
-      ctx.fillStyle = phase === 'reveal' ? 'rgba(10, 14, 24, 0.45)' : 'rgba(8, 10, 17, 0.94)';
+      // Occlusion curtain panel (semi-transparent on reveal)
+      ctx.fillStyle = phase === 'reveal' ? 'rgba(14, 13, 11, 0.5)' : 'rgba(14, 13, 11, 0.96)';
       ctx.fillRect(occX, 0, wallX - occX - 2, h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = 'rgba(255,246,229,0.28)';
+      ctx.lineWidth = 1.8;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
       ctx.moveTo(occX, 0);
@@ -181,7 +183,7 @@ export function PerceptTrackGame({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Active Comet Head
+      // Active Pop-Art Ball
       const head = sim.points[maxDrawIdx];
       if (
         head &&
@@ -190,33 +192,35 @@ export function PerceptTrackGame({
       ) {
         const hx = head.x * w;
         const hy = head.y * h;
-        const grad = ctx.createRadialGradient(hx, hy, 1, hx, hy, 15);
-        grad.addColorStop(0, '#FFFFFF');
-        grad.addColorStop(0.4, phase === 'reveal' ? '#00E59B' : '#06E5FF');
-        grad.addColorStop(1, 'rgba(6, 229, 255, 0)');
-        ctx.fillStyle = grad;
+        ctx.fillStyle = phase === 'reveal' ? '#3DFFAE' : '#D9FF00';
+        ctx.strokeStyle = '#0E0D0B';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(hx, hy, 15, 0, Math.PI * 2);
+        ctx.arc(hx, hy, 8.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
 
       // User Reticle Marker
       if (phase === 'aiming' || phase === 'reveal') {
-        ctx.fillStyle = '#FFB020';
+        ctx.fillStyle = '#FF4D2E';
         ctx.beginPath();
-        ctx.arc(wallX, guessY * h, 7, 0, Math.PI * 2);
+        ctx.arc(wallX, guessY * h, 8, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#FFF6E5';
+        ctx.lineWidth = 2.2;
         ctx.stroke();
       }
 
       // True impact marker once ghost arrives
       if (phase === 'reveal' && maxDrawIdx >= sim.points.length - 1) {
-        ctx.fillStyle = '#00E59B';
+        ctx.fillStyle = '#3DFFAE';
         ctx.beginPath();
-        ctx.arc(wallX, sim.impactY * h, 8, 0, Math.PI * 2);
+        ctx.arc(wallX, sim.impactY * h, 9, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = '#0E0D0B';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
       }
 
       fxRef.current.stepAndDraw(ctx, dt);
@@ -276,28 +280,28 @@ export function PerceptTrackGame({
   };
 
   return (
-    <div className="rounded-2xl arena-stage p-5 sm:p-7 min-h-[420px] flex flex-col justify-between animate-stage-enter">
+    <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[420px] flex flex-col justify-between animate-stage-enter">
       {phase === 'idle' ? (
         <div className="my-auto text-center space-y-5">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
-            <Navigation className="w-7 h-7" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF4D2E] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] -rotate-3 flex items-center justify-center text-[#FFF6E5]">
+            <Navigation className="w-8 h-8 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="font-display font-bold text-2xl text-white">Ball Track</h3>
-            <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-              Watch the comet enter the occluded zone and mark where it strikes the right wall.
+            <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Ball Track</h3>
+            <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+              Watch the comet cross behind the curtain and mark where it slams into the right wall.
             </p>
           </div>
-          <div className="flex items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-2">
             {(['normal', 'hard', 'extreme'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold uppercase border cursor-pointer transition ${
+                className={`px-4 py-1.5 rounded-xl text-xs font-display font-extrabold uppercase border-2 cursor-pointer transition ${
                   difficulty === d
-                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
-                    : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
+                    ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
+                    : 'bg-[#221E18] border-[#FFF6E5]/15 text-[#FFF6E5]/70 hover:text-[#FFF6E5]'
                 }`}
               >
                 {d}
@@ -307,7 +311,7 @@ export function PerceptTrackGame({
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-3 btn-primary text-xs cursor-pointer"
+            className="px-8 py-3 btn-primary text-sm cursor-pointer"
           >
             Launch Ball
           </button>
@@ -322,27 +326,27 @@ export function PerceptTrackGame({
             }}
             onPointerMove={(e) => e.buttons === 1 && handleAimPointer(e)}
             style={{ width: '100%', height: '270px' }}
-            className="rounded-2xl bg-black/50 border border-white/[0.06] cursor-crosshair touch-none"
+            className="rounded-2xl bg-[#0E0D0B] border-[2.5px] border-[#FFF6E5]/20 cursor-crosshair touch-none"
           />
 
           {phase === 'flying' && (
-            <div className="pt-4 text-center text-xs uppercase tracking-[0.2em] text-cyan-300 font-semibold">
+            <div className="pt-4 text-center text-xs uppercase tracking-[0.2em] text-[#D9FF00] font-extrabold">
               Tracking Launch Vector...
             </div>
           )}
 
           {phase === 'aiming' && (
             <div className="pt-4 space-y-3">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Click or drag canvas vertically to position amber reticle</span>
-                <span className="font-mono-tabular text-amber-300 font-bold">
+              <div className="flex items-center justify-between text-xs text-[#FFF6E5]/75">
+                <span>Click or drag canvas vertically to position red target mark</span>
+                <span className="font-mono-tabular text-[#FF4D2E] font-extrabold">
                   {(guessY * 100).toFixed(1)}%
                 </span>
               </div>
               <button
                 type="button"
                 onClick={lockPrediction}
-                className="w-full py-2.5 btn-primary text-xs cursor-pointer"
+                className="w-full py-3 btn-primary text-xs cursor-pointer"
               >
                 Lock Impact Point
               </button>
@@ -351,18 +355,18 @@ export function PerceptTrackGame({
 
           {phase === 'reveal' && score !== null && (
             <div className="pt-4 flex flex-wrap items-center justify-between gap-4 animate-pop-in">
-              <div className="flex items-center gap-4 text-sm font-mono-tabular">
+              <div className="flex items-center gap-5 text-sm font-mono-tabular">
                 <div>
-                  <span className="text-zinc-400 text-xs block">Your Mark</span>
-                  <span className="text-amber-300 font-bold text-lg">{(guessY * 100).toFixed(1)}%</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Your Mark</span>
+                  <span className="text-[#FF4D2E] font-extrabold text-xl">{(guessY * 100).toFixed(1)}%</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Impact</span>
-                  <span className="text-emerald-300 font-bold text-lg">{(sim.impactY * 100).toFixed(1)}%</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Impact</span>
+                  <span className="text-[#3DFFAE] font-extrabold text-xl">{(sim.impactY * 100).toFixed(1)}%</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Precision</span>
-                  <span className="text-white font-extrabold text-lg">{score.toFixed(1)} pts</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Precision</span>
+                  <span className="text-[#D9FF00] font-extrabold text-xl">{score.toFixed(1)} pts</span>
                 </div>
               </div>
 

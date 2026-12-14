@@ -9,7 +9,7 @@ interface BellCurveChartProps {
 export function BellCurveChart({
   distribution,
   userValue,
-  accentColor = '#00F0FF',
+  accentColor = '#D9FF00',
 }: BellCurveChartProps) {
   const { bins, domain_min, domain_max } = (() => {
     const b = distribution.bins;
@@ -26,7 +26,7 @@ export function BellCurveChart({
   const height = 168;
   const padL = 16;
   const padR = 16;
-  const padT = 22;
+  const padT = 24;
   const padB = 28;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -59,8 +59,8 @@ export function BellCurveChart({
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
         <defs>
           <linearGradient id="bellAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={accentColor} stopOpacity="0.34" />
-            <stop offset="100%" stopColor={accentColor} stopOpacity="0.02" />
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.42" />
+            <stop offset="100%" stopColor={accentColor} stopOpacity="0.06" />
           </linearGradient>
         </defs>
 
@@ -70,14 +70,14 @@ export function BellCurveChart({
           y1={padT + plotH}
           x2={padL + plotW}
           y2={padT + plotH}
-          stroke="rgba(255,255,255,0.14)"
-          strokeWidth="1"
+          stroke="rgba(255,246,229,0.28)"
+          strokeWidth="2"
         />
 
-        {/* Histogram subtle bars */}
+        {/* Histogram risograph bars */}
         {bins.map((bin, idx) => {
           const bx = padL + (idx / bins.length) * plotW;
-          const bw = Math.max(1.5, plotW / bins.length - 1);
+          const bw = Math.max(2, plotW / bins.length - 1.5);
           const bh = (bin.count / maxCount) * plotH;
           return (
             <rect
@@ -86,15 +86,15 @@ export function BellCurveChart({
               y={padT + plotH - bh}
               width={bw}
               height={bh}
-              rx={1}
-              fill="rgba(255,255,255,0.06)"
+              rx={1.5}
+              fill="rgba(255,246,229,0.12)"
             />
           );
         })}
 
-        {/* Smooth density fill + curve */}
+        {/* Bold density fill + curve */}
         <path d={areaPath} fill="url(#bellAreaGrad)" />
-        <path d={linePath} fill="none" stroke={accentColor} strokeWidth="2.2" strokeLinecap="round" />
+        <path d={linePath} fill="none" stroke={accentColor} strokeWidth="2.8" strokeLinecap="round" />
 
         {/* Median marker */}
         <line
@@ -102,15 +102,15 @@ export function BellCurveChart({
           y1={padT + 4}
           x2={medianX}
           y2={padT + plotH}
-          stroke="rgba(148,163,184,0.45)"
-          strokeDasharray="3 3"
-          strokeWidth="1.2"
+          stroke="rgba(255,246,229,0.5)"
+          strokeDasharray="4 4"
+          strokeWidth="1.5"
         />
         <text
           x={medianX}
-          y={padT + plotH + 16}
+          y={padT + plotH + 17}
           textAnchor="middle"
-          className="fill-slate-400 text-[10px] font-mono-tabular"
+          className="fill-[#FFF6E5]/70 text-[10px] font-mono-tabular font-bold"
         >
           Median {distribution.median}
         </text>
@@ -123,23 +123,25 @@ export function BellCurveChart({
               y1={padT - 2}
               x2={userX}
               y2={padT + plotH}
-              stroke="#10F48B"
-              strokeWidth="2.2"
+              stroke="#3DFFAE"
+              strokeWidth="2.6"
             />
-            <circle cx={userX} cy={padT + 4} r="5" fill="#10F48B" stroke="#07090F" strokeWidth="2" />
+            <circle cx={userX} cy={padT + 4} r="5.5" fill="#3DFFAE" stroke="#0E0D0B" strokeWidth="2.2" />
             <rect
-              x={Math.min(Math.max(userX - 34, padL), width - padR - 68)}
-              y={2}
-              width="68"
-              height="16"
-              rx="4"
-              fill="#10F48B"
+              x={Math.min(Math.max(userX - 30, padL), width - padR - 60)}
+              y={1}
+              width="60"
+              height="18"
+              rx="6"
+              fill="#3DFFAE"
+              stroke="#0E0D0B"
+              strokeWidth="1.8"
             />
             <text
-              x={Math.min(Math.max(userX, padL + 34), width - padR - 34)}
-              y={13}
+              x={Math.min(Math.max(userX, padL + 30), width - padR - 30)}
+              y={13.5}
               textAnchor="middle"
-              className="fill-[#04120B] text-[10px] font-bold font-mono-tabular"
+              className="fill-[#0E0D0B] text-[10px] font-extrabold font-mono-tabular"
             >
               YOU
             </text>
@@ -147,10 +149,10 @@ export function BellCurveChart({
         )}
 
         {/* Domain bounds */}
-        <text x={padL} y={padT + plotH + 16} textAnchor="start" className="fill-slate-500 text-[10px] font-mono-tabular">
+        <text x={padL} y={padT + plotH + 17} textAnchor="start" className="fill-[#FFF6E5]/55 text-[10px] font-mono-tabular">
           {domain_min} {distribution.unit}
         </text>
-        <text x={padL + plotW} y={padT + plotH + 16} textAnchor="end" className="fill-slate-500 text-[10px] font-mono-tabular">
+        <text x={padL + plotW} y={padT + plotH + 17} textAnchor="end" className="fill-[#FFF6E5]/55 text-[10px] font-mono-tabular">
           {domain_max} {distribution.unit}
         </text>
       </svg>

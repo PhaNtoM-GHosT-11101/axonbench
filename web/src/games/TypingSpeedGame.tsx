@@ -159,21 +159,21 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
     <div className="space-y-4 animate-stage-enter">
       {/* Mode + Ghost Racer Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-4 text-xs">
-          <div>
-            <span className="text-zinc-500">WPM </span>
-            <span className="font-mono-tabular font-extrabold text-amber-300 text-lg">{liveWpm}</span>
+        <div className="flex items-center gap-3 text-xs">
+          <div className="px-3 py-1 rounded-full bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] font-extrabold">
+            <span>WPM </span>
+            <span className="font-mono-tabular text-sm">{liveWpm}</span>
           </div>
-          <div>
-            <span className="text-zinc-500">ACC </span>
-            <span className="font-mono-tabular font-bold text-emerald-300 text-sm">{liveAcc}%</span>
+          <div className="px-3 py-1 rounded-full bg-[#3DFFAE] text-[#0E0D0B] border-2 border-[#0E0D0B] font-extrabold">
+            <span>ACC </span>
+            <span className="font-mono-tabular text-sm">{liveAcc}%</span>
           </div>
           {wpmHistory.length >= 2 && (
             <svg width="84" height="20" className="overflow-visible hidden sm:block">
               <polyline
                 fill="none"
-                stroke="#FFB020"
-                strokeWidth="2"
+                stroke="#D9FF00"
+                strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 points={wpmHistory
@@ -190,7 +190,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1 bg-white/[0.03] p-0.5 rounded-lg border border-white/[0.07]">
+          <div className="flex items-center gap-1 bg-[#221E18] p-1 rounded-xl border-2 border-[#0E0D0B]">
             {(
               [
                 ['science', 'Quotes'],
@@ -202,8 +202,10 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
                 key={c}
                 type="button"
                 onClick={() => resetWithCategory(c)}
-                className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition ${
-                  category === c ? 'bg-white/[0.12] text-white' : 'text-zinc-500 hover:text-zinc-200'
+                className={`px-3 py-1 rounded-lg font-display font-extrabold cursor-pointer transition ${
+                  category === c
+                    ? 'bg-[#D9FF00] text-[#0E0D0B]'
+                    : 'text-[#FFF6E5]/65 hover:text-[#FFF6E5]'
                 }`}
               >
                 {label}
@@ -214,7 +216,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
           <button
             type="button"
             onClick={() => setGhostWpm((g) => (g === 0 ? 75 : g === 75 ? 105 : g === 105 ? 135 : 0))}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/10 border border-violet-400/30 text-violet-300 font-mono-tabular cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FF73E6] border-2 border-[#0E0D0B] text-[#0E0D0B] font-mono-tabular font-extrabold cursor-pointer"
           >
             <Ghost className="w-3.5 h-3.5" /> {ghostWpm > 0 ? `${ghostWpm} WPM` : 'Ghost Off'}
           </button>
@@ -222,7 +224,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
           <button
             type="button"
             onClick={() => resetWithCategory(category)}
-            className="inline-flex items-center gap-1 text-zinc-400 hover:text-white px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.07] cursor-pointer"
+            className="inline-flex items-center gap-1 text-[#0E0D0B] bg-[#FFF6E5] hover:bg-[#D9FF00] px-3 py-1.5 rounded-xl border-2 border-[#0E0D0B] font-display font-extrabold cursor-pointer transition-colors"
           >
             <RotateCw className="w-3.5 h-3.5" /> Reset
           </button>
@@ -231,7 +233,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
 
       <div
         onClick={() => hiddenInputRef.current?.focus()}
-        className="relative rounded-2xl arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
+        className="relative rounded-3xl arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
       >
         <input
           ref={hiddenInputRef}
@@ -252,7 +254,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
                 transform: `translate3d(${ghostPos.left}px, ${ghostPos.top}px, 0)`,
                 transition: 'transform 100ms linear',
               }}
-              className="pointer-events-none absolute top-0 left-0 w-[2px] h-[1.45em] rounded-full bg-violet-400/70"
+              className="pointer-events-none absolute top-0 left-0 w-[3px] h-[1.45em] rounded-full bg-[#FF73E6]"
             />
           )}
 
@@ -263,7 +265,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
                 transform: `translate3d(${caretPos.left}px, ${caretPos.top}px, 0)`,
                 transition: 'transform 55ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
-              className="pointer-events-none absolute top-0 left-0 w-[2.5px] h-[1.45em] rounded-full bg-amber-300 shadow-[0_0_12px_#FFB020]"
+              className="pointer-events-none absolute top-0 left-0 w-[3px] h-[1.45em] rounded-full bg-[#D9FF00]"
             />
           )}
 
@@ -279,9 +281,9 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
                 className={
                   isTyped
                     ? ok
-                      ? 'text-zinc-100'
-                      : 'text-rose-400 bg-rose-500/20 rounded-xs'
-                    : 'text-zinc-600'
+                      ? 'text-[#FFF6E5]'
+                      : 'text-[#FFF6E5] bg-[#FF4D2E] rounded-sm px-[1px]'
+                    : 'text-[#FFF6E5]/35'
                 }
               >
                 {ch}
@@ -290,11 +292,11 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
           })}
         </div>
 
-        <div className="mt-8 flex items-center justify-center gap-2 text-xs text-zinc-500 pointer-events-none">
-          <Keyboard className="w-3.5 h-3.5 text-amber-400/70" />
+        <div className="mt-8 flex items-center justify-center gap-2 text-xs text-[#FFF6E5]/60 font-mono-tabular pointer-events-none">
+          <Keyboard className="w-3.5 h-3.5 text-[#D9FF00]" />
           {typed.length === 0
             ? focused
-              ? 'Just start typing to race the ghost pacemaker'
+              ? 'Just start typing to race the bubblegum ghost pacemaker'
               : 'Click passage to resume focus'
             : `${typed.length} / ${passage.length} chars`}
         </div>

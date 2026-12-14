@@ -104,21 +104,21 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
   return (
     <div className="space-y-4 animate-stage-enter">
       <div className="flex items-center justify-between text-xs px-1">
-        <div className="flex items-center gap-3">
-          <span className="text-zinc-300 font-semibold">
-            Level <span className="font-mono-tabular text-[#A855F7] font-extrabold text-base">{level}</span>
+        <div className="flex items-center gap-2.5">
+          <span className="px-3 py-1 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/20 text-[#FFF6E5] font-bold">
+            Level <span className="font-mono-tabular text-[#FF73E6] font-extrabold text-sm">{level}</span>
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-400/35 text-purple-200 font-mono-tabular text-[11px]">
+          <span className="px-3 py-1 rounded-full bg-[#FF73E6] border-2 border-[#0E0D0B] text-[#0E0D0B] font-mono-tabular font-extrabold text-[11px]">
             {gridSize}×{gridSize} · {targets.size || 3} tiles
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/15">
           {Array.from({ length: 3 }).map((_, i) => (
             <Heart
               key={i}
               className={`w-4 h-4 ${
-                i < lives ? 'text-[#FF3B9A] fill-[#FF3B9A]' : 'text-zinc-700'
+                i < lives ? 'text-[#FF4D2E] fill-[#FF4D2E]' : 'text-[#FFF6E5]/20'
               }`}
             />
           ))}
@@ -128,13 +128,13 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
       <div className="rounded-3xl arena-stage p-6 sm:p-8 flex flex-col items-center justify-center min-h-[420px] relative overflow-hidden">
         {phase === 'idle' ? (
           <div className="text-center space-y-5">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-purple-500/20 border-2 border-purple-400/40 flex items-center justify-center text-purple-300">
-              <Eye className="w-8 h-8" />
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF73E6] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] rotate-3 flex items-center justify-center text-[#0E0D0B]">
+              <Eye className="w-8 h-8 stroke-[2.5]" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white">Visual Memory</h3>
-              <p className="text-xs text-zinc-300 max-w-md mx-auto mt-1.5">
-                Watch the 3D tiles ripple open, memorize their pattern, then flip every match back up.
+              <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Visual Memory</h3>
+              <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+                Watch the 3D keycaps flip open, memorize their shape, then punch back every matching tile.
               </p>
             </div>
             <button
@@ -147,13 +147,13 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
           </div>
         ) : (
           <div className="space-y-4 w-full flex flex-col items-center">
-            <div className="h-5 flex items-center justify-center">
+            <div className="h-6 flex items-center justify-center">
               {phase === 'clear' ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#18FFB2]/20 border border-[#18FFB2]/50 text-[#18FFB2] text-xs font-extrabold animate-pop-in">
+                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#3DFFAE] border-2 border-[#0E0D0B] text-[#0E0D0B] text-xs font-extrabold animate-pop-in">
                   <Sparkles className="w-3.5 h-3.5" /> LEVEL CLEAR!
                 </span>
               ) : (
-                <span className="text-xs font-mono-tabular uppercase tracking-[0.2em] text-zinc-400">
+                <span className="text-xs font-mono-tabular font-bold uppercase tracking-[0.2em] text-[#FFF6E5]/65">
                   {phase === 'memorize' ? 'Memorize Pattern...' : 'Flip Matching Tiles'}
                 </span>
               )}
@@ -175,7 +175,7 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
                     type="button"
                     disabled={phase !== 'recall'}
                     onPointerDown={() => handleTileClick(idx)}
-                    className={`relative rounded-xl cursor-pointer focus:outline-none ${
+                    className={`relative rounded-2xl cursor-pointer focus:outline-none ${
                       isMiss ? 'animate-shake' : ''
                     }`}
                   >
@@ -185,24 +185,24 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
                         transitionDelay: phase === 'memorize' ? `${idx * 14}ms` : '0ms',
                       }}
                     >
-                      {/* Front Face (Closed Slate / Miss Red) */}
+                      {/* Front Face (Tactile Ink Keycap / Coral Miss) */}
                       <div
-                        className={`flip-face rounded-xl border-2 flex items-center justify-center transition-colors ${
+                        className={`flip-face rounded-2xl border-[2.5px] border-[#0E0D0B] flex items-center justify-center transition-colors ${
                           isMiss
-                            ? 'bg-rose-500/35 border-rose-400 shadow-[0_0_20px_rgba(244,63,94,0.4)]'
-                            : 'bg-[#191834] border-white/12 hover:border-white/30 shadow-[inset_0_2px_0_rgba(255,255,255,0.08)]'
+                            ? 'bg-[#FF4D2E] shadow-[inset_0_-3px_0_rgba(0,0,0,0.3)]'
+                            : 'bg-[#26221C] hover:bg-[#332E26] shadow-[inset_0_-3px_0_rgba(0,0,0,0.55)]'
                         }`}
                       >
                         <span
-                          className={`w-2 h-2 rounded-full ${
-                            isMiss ? 'bg-rose-300' : 'bg-white/10'
+                          className={`w-2.5 h-2.5 rounded-full ${
+                            isMiss ? 'bg-[#FFF6E5]' : 'bg-[#FFF6E5]/15'
                           }`}
                         />
                       </div>
 
-                      {/* Back Face (Lit Glowing Maximalist Tile) */}
-                      <div className="flip-face flip-face-back rounded-xl border-2 border-white bg-gradient-to-br from-[#00E5FF] via-[#8A5CFF] to-[#FF3B9A] shadow-[0_0_26px_rgba(0,229,255,0.45)] flex items-center justify-center">
-                        <span className="w-3 h-3 rotate-45 rounded-[2px] bg-white/90 shadow-sm" />
+                      {/* Back Face (Acid-Lime Pop Sticker Tile) */}
+                      <div className="flip-face flip-face-back rounded-2xl border-[2.5px] border-[#0E0D0B] bg-[#D9FF00] shadow-[inset_0_-3px_0_rgba(14,13,11,0.22)] flex items-center justify-center">
+                        <span className="w-3.5 h-3.5 rotate-45 rounded-[3px] bg-[#FF73E6] border-2 border-[#0E0D0B]" />
                       </div>
                     </div>
                   </button>

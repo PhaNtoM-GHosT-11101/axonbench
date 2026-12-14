@@ -1,4 +1,4 @@
-import { Archive, Calendar, Flame, Layers, Trophy, User as UserIcon, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import type { UserRecord } from '../types/api';
 
 interface NavbarProps {
@@ -21,75 +21,82 @@ export function Navbar({
   onOpenAuth,
 }: NavbarProps) {
   const navItems = [
-    { path: '/', label: 'Arcade', icon: Zap },
-    { path: '/daily', label: challengeNumber ? `Daily #${challengeNumber}` : 'Daily', icon: Calendar },
-    { path: '/combine', label: 'Brain Sprint', icon: Layers },
-    { path: '/archive', label: 'Archive', icon: Archive },
-    { path: '/leaderboard', label: 'Rankings', icon: Trophy },
-    { path: '/profile', label: 'Profile', icon: UserIcon },
+    { path: '/', label: 'ARCADE' },
+    { path: '/daily', label: challengeNumber ? `DAILY #${challengeNumber}` : 'DAILY' },
+    { path: '/combine', label: 'SPRINT' },
+    { path: '/archive', label: 'ARCHIVE' },
+    { path: '/leaderboard', label: 'RANKS' },
+    { path: '/profile', label: 'YOU' },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-white/[0.08] bg-[#090814]/88 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b-2 border-[#FFF6E5]/20 bg-[#0E0D0B]/95 backdrop-blur-md">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <button
           onClick={() => onNavigate('/')}
           className="flex items-center gap-2.5 cursor-pointer group"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3B9A] via-[#8A5CFF] to-[#00E5FF] flex items-center justify-center shadow-[0_4px_18px_rgba(255,59,154,0.35)] group-hover:scale-105 transition-transform">
-            <Flame className="w-5 h-5 text-white fill-white" />
-          </div>
-          <span className="font-display font-extrabold text-lg tracking-tight text-white">
-            Axon<span className="bg-gradient-to-r from-[#00E5FF] to-[#18FFB2] bg-clip-text text-transparent">Bench</span>
+          {/* Bespoke Mascot Stamp */}
+          <svg
+            width="36"
+            height="36"
+            viewBox="0 0 36 36"
+            className="group-hover:-rotate-12 transition-transform duration-200 shrink-0"
+          >
+            <rect x="2" y="2" width="32" height="32" rx="8" fill="#D9FF00" stroke="#0E0D0B" strokeWidth="2.5" />
+            <circle cx="13" cy="14" r="2.4" fill="#0E0D0B" />
+            <circle cx="23" cy="14" r="2.4" fill="#0E0D0B" />
+            <path d="M11 21 Q18 27 25 21" stroke="#0E0D0B" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+          </svg>
+          <span className="font-display font-extrabold text-lg tracking-tight text-[#FFF6E5]">
+            AXON<span className="text-[#D9FF00]">BENCH</span>
           </span>
         </button>
 
-        <nav className="hidden md:flex items-center gap-1 bg-white/[0.04] p-1 rounded-2xl border border-white/[0.1]">
+        <nav className="hidden md:flex items-center gap-1.5">
           {navItems.map((item) => {
             const active =
               item.path === '/'
                 ? currentPath === '/' || currentPath.startsWith('/play/')
                 : currentPath.startsWith(item.path);
-            const Icon = item.icon;
             return (
               <button
                 key={item.path}
                 onClick={() => onNavigate(item.path)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-mono-tabular text-xs font-extrabold tracking-wide border-2 transition-all cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-[#00E5FF] to-[#18FFB2] text-zinc-950 shadow-sm'
-                    : 'text-zinc-300 hover:text-white hover:bg-white/[0.07]'
+                    ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[3px_3px_0px_#FF4D2E] -translate-y-0.5'
+                    : 'bg-transparent text-[#FFF6E5]/80 border-transparent hover:border-[#FFF6E5]/40 hover:text-white'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
                 {item.label}
               </button>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={onToggleMute}
-            title={muted ? 'Unmute audio' : 'Mute audio'}
-            className="p-2 rounded-xl border border-white/[0.14] bg-white/[0.05] text-zinc-300 hover:text-white hover:bg-white/[0.1] transition cursor-pointer"
+            title={muted ? 'Unmute synth audio' : 'Mute synth audio'}
+            className="p-2 rounded-lg border-2 border-[#FFF6E5]/40 bg-[#1B1915] text-[#FFF6E5] hover:border-[#D9FF00] hover:text-[#D9FF00] transition cursor-pointer"
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#00E5FF]" />}
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#D9FF00]" />}
           </button>
 
           {user && (
             <button
               onClick={() => (user.is_guest ? onOpenAuth() : onNavigate('/profile'))}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/[0.15] bg-white/[0.05] hover:bg-white/[0.1] text-xs font-bold transition cursor-pointer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 border-[#FFF6E5]/50 bg-[#1B1915] hover:border-[#FF73E6] text-xs font-mono-tabular font-bold transition cursor-pointer"
             >
               <span
-                className="w-2.5 h-2.5 rounded-full"
-                style={{ backgroundColor: `hsl(${user.avatar_hue}, 90%, 60%)` }}
+                className="w-2.5 h-2.5 rounded-full border border-black"
+                style={{ backgroundColor: `hsl(${user.avatar_hue}, 95%, 62%)` }}
               />
-              <span className="text-white max-w-[95px] truncate">{user.display_name}</span>
+              <span className="text-[#FFF6E5] max-w-[90px] truncate">{user.display_name}</span>
               {user.is_guest && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#FF3B9A] to-[#FFB800] text-zinc-950 font-extrabold">
-                  SAVE
+                <span className="px-1.5 py-0.5 rounded bg-[#FF73E6] text-[#0E0D0B] text-[10px] font-extrabold">
+                  CLAIM
                 </span>
               )}
             </button>
@@ -97,24 +104,22 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Mobile bar */}
-      <div className="md:hidden flex items-center justify-around border-t border-white/[0.08] py-1.5 px-2">
+      {/* Mobile */}
+      <div className="md:hidden flex items-center justify-around border-t border-white/10 py-1.5 px-2">
         {navItems.map((item) => {
           const active =
             item.path === '/'
               ? currentPath === '/' || currentPath.startsWith('/play/')
               : currentPath.startsWith(item.path);
-          const Icon = item.icon;
           return (
             <button
               key={item.path}
               onClick={() => onNavigate(item.path)}
-              className={`flex flex-col items-center gap-0.5 px-2 py-0.5 text-[10px] font-bold ${
-                active ? 'text-[#00E5FF]' : 'text-zinc-400'
+              className={`font-mono-tabular text-[10px] font-bold px-2 py-0.5 rounded ${
+                active ? 'bg-[#D9FF00] text-[#0E0D0B]' : 'text-zinc-400'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{item.label.split(' ')[0]}</span>
+              {item.label.split(' ')[0]}
             </button>
           );
         })}

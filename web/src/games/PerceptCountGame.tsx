@@ -22,7 +22,7 @@ interface Props {
 
 type Difficulty = 'normal' | 'hard' | 'extreme';
 
-const ORB_PALETTE = ['#00E5FF', '#18FFB2', '#FF3B9A', '#FFD600', '#A855F7'];
+const ORB_PALETTE = ['#D9FF00', '#FF4D2E', '#FF73E6', '#3DFFAE', '#00D4FF'];
 const QUICK_PRESETS = [20, 35, 50, 65, 80];
 
 function generateRandomDots(diff: Difficulty): DailyCountSpec {
@@ -142,39 +142,44 @@ export function PerceptCountGame({
           const px = d.x * w + driftX;
           const py = d.y * h + driftY;
 
-          const grad = ctx.createRadialGradient(px, py, 1, px, py, 14);
-          grad.addColorStop(0, '#FFFFFF');
-          grad.addColorStop(0.4, color);
-          grad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = grad;
+          // Offset ink shadow + bold pop-art sticker dot
+          ctx.fillStyle = '#0E0D0B';
           ctx.beginPath();
-          ctx.arc(px, py, 14, 0, Math.PI * 2);
+          ctx.arc(px + 2, py + 2.5, 7.2, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#FFFFFF';
+          ctx.fillStyle = color;
+          ctx.strokeStyle = '#0E0D0B';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.arc(px, py, 6.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFF6E5';
+          ctx.beginPath();
+          ctx.arc(px - 2, py - 2, 1.8, 0, Math.PI * 2);
           ctx.fill();
         }
 
         // Countdown progress arc during flash
         if (phase === 'flash') {
           const frac = Math.max(0, 1 - (now - started) / spec.flash_ms);
-          ctx.strokeStyle = '#00E5FF';
-          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = '#D9FF00';
+          ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.arc(w - 28, 28, 14, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
           ctx.stroke();
         } else if (phase === 'reveal') {
-          // Running tally counter badge
-          ctx.fillStyle = 'rgba(9, 8, 20, 0.88)';
-          ctx.strokeStyle = '#18FFB2';
-          ctx.lineWidth = 1.5;
+          // Running tally counter sticker badge
+          ctx.fillStyle = '#FFF6E5';
+          ctx.strokeStyle = '#0E0D0B';
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.roundRect(w / 2 - 66, h - 42, 132, 30, 10);
+          ctx.roundRect(w / 2 - 70, h - 42, 140, 30, 10);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#18FFB2';
+          ctx.fillStyle = '#0E0D0B';
           ctx.font = '800 13px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
           ctx.fillText(`COUNTED: ${revealCap}`, w / 2, h - 22);
@@ -184,16 +189,18 @@ export function PerceptCountGame({
           raf = requestAnimationFrame(draw);
         }
       } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.03)';
-        for (let gx = 28; gx < w; gx += 36) {
-          for (let gy = 24; gy < h; gy += 36) {
-            ctx.fillRect(gx, gy, 1.5, 1.5);
+        ctx.fillStyle = 'rgba(255,246,229,0.08)';
+        for (let gx = 28; gx < w; gx += 32) {
+          for (let gy = 24; gy < h; gy += 32) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.4, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.8)';
-        ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#FFF6E5';
+        ctx.font = '700 14px "Syne", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Tap a ballpark chip, type a number, or slide the dial below', w / 2, h / 2);
+        ctx.fillText('Tap a preset pill, type a number, or slide the dial below', w / 2, h / 2);
       }
     };
 
@@ -238,13 +245,13 @@ export function PerceptCountGame({
     <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[430px] flex flex-col justify-between animate-stage-enter">
       {phase === 'idle' ? (
         <div className="my-auto text-center space-y-5">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-400/15 border-2 border-emerald-400/40 flex items-center justify-center text-[#18FFB2]">
-            <Sparkles className="w-8 h-8" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#3DFFAE] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#FF4D2E] -rotate-3 flex items-center justify-center text-[#0E0D0B]">
+            <Sparkles className="w-8 h-8 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="font-display font-extrabold text-3xl text-white">Dot Swarm</h3>
-            <p className="text-xs text-zinc-300 max-w-md mx-auto mt-1.5">
-              Catch a colorful swarm of drifting fireflies before the timer ring closes, then snap to your count estimate.
+            <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Dot Swarm</h3>
+            <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+              Catch a pop-art swarm of drifting dots before the ring shuts, then snap your count estimate.
             </p>
           </div>
           <div className="flex items-center justify-center gap-2">
@@ -253,10 +260,10 @@ export function PerceptCountGame({
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`px-4 py-1.5 rounded-xl text-xs font-extrabold uppercase border-2 cursor-pointer transition ${
+                className={`px-4 py-1.5 rounded-xl text-xs font-display font-extrabold uppercase border-2 cursor-pointer transition ${
                   difficulty === d
-                    ? 'border-[#18FFB2] text-[#18FFB2] bg-[#18FFB2]/15'
-                    : 'border-white/10 text-zinc-400 hover:text-white'
+                    ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
+                    : 'bg-[#221E18] border-[#FFF6E5]/15 text-[#FFF6E5]/70 hover:text-[#FFF6E5]'
                 }`}
               >
                 {d}
@@ -276,11 +283,11 @@ export function PerceptCountGame({
           <canvas
             ref={canvasRef}
             style={{ width: '100%', height: '245px' }}
-            className="rounded-2xl bg-[#070612] border border-white/10"
+            className="rounded-2xl bg-[#0E0D0B] border-[2.5px] border-[#FFF6E5]/20"
           />
 
           {phase === 'flash' && (
-            <div className="pt-4 text-center text-xs uppercase tracking-[0.22em] text-[#18FFB2] font-extrabold">
+            <div className="pt-4 text-center text-xs uppercase tracking-[0.22em] text-[#D9FF00] font-extrabold">
               Count With Your Instinct!
             </div>
           )}
@@ -297,10 +304,10 @@ export function PerceptCountGame({
                       soundEngine.tick(700 + preset * 4);
                       setGuess(preset);
                     }}
-                    className={`px-3 py-1 rounded-xl font-mono-tabular text-xs font-bold border transition cursor-pointer ${
+                    className={`px-3 py-1 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
                       Math.abs(guess - preset) <= 3
-                        ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]'
-                        : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:text-white'
+                        ? 'border-[#0E0D0B] bg-[#D9FF00] text-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
+                        : 'border-[#FFF6E5]/15 bg-[#221E18] text-[#FFF6E5]/75 hover:border-[#FFF6E5]/40 hover:text-[#FFF6E5]'
                     }`}
                   >
                     ~{preset}
@@ -324,16 +331,16 @@ export function PerceptCountGame({
             <div className="pt-4 flex flex-wrap items-center justify-between gap-4 animate-pop-in">
               <div className="flex items-center gap-5 text-sm font-mono-tabular">
                 <div>
-                  <span className="text-zinc-400 text-xs block">Your Guess</span>
-                  <span className="text-white font-extrabold text-xl">{guess}</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Your Guess</span>
+                  <span className="text-[#FFF6E5] font-extrabold text-xl">{guess}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Actual</span>
-                  <span className="text-[#18FFB2] font-extrabold text-xl">{spec.dots.length}</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Actual</span>
+                  <span className="text-[#3DFFAE] font-extrabold text-xl">{spec.dots.length}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Score</span>
-                  <span className="text-[#FFD600] font-extrabold text-xl">{score.toFixed(1)} pts</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Score</span>
+                  <span className="text-[#D9FF00] font-extrabold text-xl">{score.toFixed(1)} pts</span>
                 </div>
               </div>
 

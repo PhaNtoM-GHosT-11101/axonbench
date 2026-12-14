@@ -27,7 +27,7 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto surface-card rounded-2xl p-12 text-center font-mono-tabular text-xs text-zinc-400">
+      <div className="max-w-4xl mx-auto arena-stage rounded-3xl p-12 text-center font-mono-tabular text-xs text-[#D9FF00]">
         Loading neural telemetry profile...
       </div>
     );
@@ -35,8 +35,8 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
 
   if (!profile) {
     return (
-      <div className="max-w-2xl mx-auto surface-card rounded-2xl p-12 text-center space-y-4">
-        <p className="text-sm text-zinc-300">Complete any benchmark to initialize your profile.</p>
+      <div className="max-w-2xl mx-auto rounded-3xl bg-[#FFF6E5] text-[#0E0D0B] border-[3px] border-[#0E0D0B] shadow-[6px_6px_0px_#D9FF00] p-12 text-center space-y-4">
+        <p className="text-sm font-bold">Complete any benchmark to initialize your profile.</p>
         <button onClick={() => onNavigate('/')} className="px-5 py-2.5 btn-primary text-xs cursor-pointer">
           Back Home
         </button>
@@ -87,62 +87,62 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
   const sparkScores = [...profile.recent_runs].reverse().map((r) => r.normalized_score);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 animate-stage-enter">
-      <div className="surface-card rounded-2xl p-6 grid lg:grid-cols-12 gap-6 items-center">
+    <div className="max-w-5xl mx-auto space-y-6 animate-stage-enter">
+      <div className="rounded-3xl p-6 bg-[#181612] border-[2.5px] border-[#0E0D0B] shadow-[7px_7px_0px_#D9FF00] grid lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3.5">
             <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center border border-white/15"
-              style={{ backgroundColor: `hsla(${profile.user.avatar_hue}, 70%, 50%, 0.18)` }}
+              className="w-14 h-14 rounded-2xl flex items-center justify-center border-[2.5px] border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B]"
+              style={{ backgroundColor: `hsl(${profile.user.avatar_hue}, 82%, 58%)` }}
             >
-              <User className="w-6 h-6 text-white" />
+              <User className="w-6 h-6 text-[#0E0D0B] stroke-[2.5]" />
             </div>
             <div>
-              <h1 className="font-display font-bold text-xl text-white">
+              <h1 className="font-display font-extrabold text-2xl text-[#FFF6E5]">
                 {profile.user.display_name}
               </h1>
-              <div className="text-xs text-zinc-500 font-mono-tabular">
+              <div className="text-xs text-[#D9FF00] font-mono-tabular font-bold">
                 {profile.user.username ? `@${profile.user.username}` : 'Guest Session'}
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 font-mono-tabular">
-            <div className="rounded-xl bg-[#090C13] border border-white/[0.08] p-3">
-              <div className="text-[10px] uppercase text-zinc-500">Neuro-Index</div>
-              <div className="text-2xl font-bold text-[#28DCFF]">
+          <div className="grid grid-cols-3 gap-3 font-mono-tabular">
+            <div className="rounded-2xl bg-[#FFF6E5] text-[#0E0D0B] border-2 border-[#0E0D0B] p-3">
+              <div className="text-[10px] uppercase font-bold text-[#0E0D0B]/60">Neuro-Index</div>
+              <div className="text-2xl font-display font-extrabold text-[#2E5BFF]">
                 {profile.neuro_profile.neuro_index}
               </div>
-              <div className="text-xs text-emerald-300">{profile.neuro_profile.tier}</div>
+              <div className="text-xs font-extrabold text-[#0E0D0B]">{profile.neuro_profile.tier}</div>
             </div>
 
-            <div className="rounded-xl bg-[#090C13] border border-white/[0.08] p-3">
-              <div className="text-[10px] uppercase text-zinc-500">Daily Streak</div>
-              <div className="text-2xl font-bold text-amber-300 flex items-center gap-1">
-                <Flame className="w-4 h-4" /> {profile.current_streak}d
+            <div className="rounded-2xl bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] p-3">
+              <div className="text-[10px] uppercase font-bold text-[#0E0D0B]/70">Daily Streak</div>
+              <div className="text-2xl font-display font-extrabold flex items-center gap-1">
+                <Flame className="w-4 h-4 fill-[#FF4D2E] text-[#FF4D2E]" /> {profile.current_streak}d
               </div>
-              <div className="text-xs text-zinc-500">Best {profile.longest_streak}d</div>
+              <div className="text-xs font-bold text-[#0E0D0B]/70">Best {profile.longest_streak}d</div>
             </div>
 
-            <div className="rounded-xl bg-[#090C13] border border-white/[0.08] p-3">
-              <div className="text-[10px] uppercase text-zinc-500">Completed</div>
-              <div className="text-2xl font-bold text-white">
+            <div className="rounded-2xl bg-[#FF73E6] text-[#0E0D0B] border-2 border-[#0E0D0B] p-3">
+              <div className="text-[10px] uppercase font-bold text-[#0E0D0B]/70">Completed</div>
+              <div className="text-2xl font-display font-extrabold">
                 {profile.neuro_profile.disciplines_completed}/13
               </div>
-              <div className="text-xs text-zinc-500">{profile.total_daily_completed} dailies</div>
+              <div className="text-xs font-bold text-[#0E0D0B]/70">{profile.total_daily_completed} dailies</div>
             </div>
           </div>
 
           {sparkScores.length >= 2 && (
-            <div className="rounded-xl bg-[#090C13] border border-white/[0.07] p-3 flex items-center justify-between gap-4">
-              <span className="text-[11px] font-mono-tabular text-zinc-400">
+            <div className="rounded-2xl bg-[#0E0D0B] border-2 border-[#FFF6E5]/15 p-3.5 flex items-center justify-between gap-4">
+              <span className="text-[11px] font-mono-tabular font-bold text-[#FFF6E5]/75">
                 Recent Score Trend ({sparkScores.length} runs)
               </span>
               <svg width="160" height="28" className="overflow-visible">
                 <polyline
                   fill="none"
-                  stroke="#28DCFF"
-                  strokeWidth="2"
+                  stroke="#D9FF00"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   points={sparkScores
@@ -160,7 +160,7 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
           {profile.user.is_guest && (
             <button
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-2 px-4 py-2 btn-outline text-xs border-amber-400/40 text-amber-200 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] font-display font-extrabold text-xs cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" /> Save Account Handle
             </button>
@@ -173,54 +173,60 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
       </div>
 
       {/* Achievement Milestones */}
-      <div className="surface-card rounded-2xl p-5 space-y-3">
-        <h2 className="font-display font-bold text-sm text-white flex items-center gap-2">
-          <Award className="w-4 h-4 text-[#28DCFF]" /> Calibration Milestones
+      <div className="rounded-3xl p-5 sm:p-6 bg-[#FFF6E5] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[6px_6px_0px_#FF73E6] space-y-3">
+        <h2 className="font-display font-extrabold text-base text-[#0E0D0B] flex items-center gap-2">
+          <Award className="w-4 h-4 stroke-[2.5]" /> Calibration Milestones
         </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {badges.map((b) => (
             <div
               key={b.title}
-              className={`rounded-xl p-3 border transition ${
+              className={`rounded-2xl p-3.5 border-2 border-[#0E0D0B] transition ${
                 b.unlocked
-                  ? 'bg-[#28DCFF]/10 border-[#28DCFF]/40 text-white'
-                  : 'bg-[#090C13] border-white/[0.06] text-zinc-500'
+                  ? 'bg-[#D9FF00] text-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B]'
+                  : 'bg-white/60 text-[#0E0D0B]/55'
               }`}
             >
-              <div className="font-semibold text-xs flex items-center justify-between">
+              <div className="font-display font-extrabold text-xs flex items-center justify-between gap-2">
                 <span>{b.title}</span>
-                <span className="text-[10px] font-mono-tabular uppercase">
+                <span
+                  className={`text-[10px] font-mono-tabular px-1.5 py-0.5 rounded uppercase border ${
+                    b.unlocked
+                      ? 'bg-[#0E0D0B] text-[#D9FF00] border-[#0E0D0B]'
+                      : 'border-[#0E0D0B]/20 text-[#0E0D0B]/50'
+                  }`}
+                >
                   {b.unlocked ? 'Unlocked' : 'Locked'}
                 </span>
               </div>
-              <div className="text-[11px] opacity-75 mt-0.5">{b.hint}</div>
+              <div className="text-[11px] font-medium opacity-80 mt-1">{b.hint}</div>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="surface-card rounded-2xl p-5 space-y-3">
-        <h2 className="font-display font-bold text-sm text-white flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-amber-300" /> Personal Bests
+      <div className="arena-stage rounded-3xl p-5 sm:p-6 space-y-3">
+        <h2 className="font-display font-extrabold text-base text-[#FFF6E5] flex items-center gap-2">
+          <Trophy className="w-4 h-4 text-[#D9FF00]" /> Personal Bests
         </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {games.map((g) => {
             const pb = bestMap.get(g.id);
             return (
               <button
                 key={g.id}
                 onClick={() => onNavigate(`/play/${g.slug}`)}
-                className="text-left rounded-xl bg-[#090C13] hover:border-white/30 border border-white/[0.08] p-3 flex items-center justify-between transition cursor-pointer font-mono-tabular"
+                className="text-left rounded-2xl bg-[#FFF6E5] text-[#0E0D0B] hover:bg-[#D9FF00] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] p-3.5 flex items-center justify-between transition cursor-pointer font-mono-tabular"
               >
                 <div>
-                  <div className="font-semibold text-xs text-white">{displayTitle(g)}</div>
-                  <div className="text-[11px] text-zinc-500">{pb ? `${pb.run_count} runs` : 'Unplayed'}</div>
+                  <div className="font-display font-extrabold text-xs text-[#0E0D0B]">{displayTitle(g)}</div>
+                  <div className="text-[11px] text-[#0E0D0B]/60">{pb ? `${pb.run_count} runs` : 'Unplayed'}</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-bold text-xs text-[#28DCFF]">
+                  <div className="font-extrabold text-xs text-[#2E5BFF]">
                     {pb ? formatRawMetric(pb.best_raw_value, g.unit) : '—'}
                   </div>
-                  {pb && <div className="text-[10px] text-emerald-300">{pb.best_normalized_score.toFixed(1)} pts</div>}
+                  {pb && <div className="text-[10px] font-bold text-[#0E0D0B]/70">{pb.best_normalized_score.toFixed(1)} pts</div>}
                 </div>
               </button>
             );
@@ -229,12 +235,12 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
       </div>
 
       {profile.recent_runs.length > 0 && (
-        <div className="surface-card rounded-2xl p-5 space-y-3">
-          <h2 className="font-display font-bold text-sm text-white">Recent Telemetry</h2>
+        <div className="arena-stage rounded-3xl p-5 sm:p-6 space-y-3">
+          <h2 className="font-display font-extrabold text-base text-[#FFF6E5]">Recent Telemetry</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-xs font-mono-tabular">
               <thead>
-                <tr className="text-left text-zinc-500 border-b border-white/[0.08]">
+                <tr className="text-left text-[#FFF6E5]/55 border-b-2 border-[#FFF6E5]/15">
                   <th className="pb-2">Discipline</th>
                   <th className="pb-2">Mode</th>
                   <th className="pb-2 text-right">Metric</th>
@@ -242,21 +248,21 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
                   <th className="pb-2 text-right">Percentile</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-[#FFF6E5]/10">
                 {profile.recent_runs.map((run) => {
                   const g = gameLookup.get(run.game_id);
                   return (
                     <tr key={run.id}>
-                      <td className="py-2 text-white">{displayTitle(run.game_id)}</td>
-                      <td className="py-2 uppercase text-zinc-500">{run.mode}</td>
-                      <td className="py-2 text-right text-zinc-300">
+                      <td className="py-2.5 font-semibold text-[#FFF6E5]">{displayTitle(run.game_id)}</td>
+                      <td className="py-2.5 uppercase text-[#FFF6E5]/55">{run.mode}</td>
+                      <td className="py-2.5 text-right text-[#FFF6E5]/85">
                         {g ? formatRawMetric(run.raw_value, g.unit) : run.raw_value}
                       </td>
-                      <td className="py-2 text-right font-bold text-[#28DCFF]">
+                      <td className="py-2.5 text-right font-extrabold text-[#D9FF00]">
                         {run.normalized_score.toFixed(1)}
                       </td>
-                      <td className="py-2 text-right">
-                        <span className={`px-1.5 py-0.5 rounded-md border ${rankColor(run.normalized_score >= 92 ? 'S' : run.normalized_score >= 84 ? 'A' : 'B')}`}>
+                      <td className="py-2.5 text-right">
+                        <span className={`px-2 py-0.5 rounded-md border-2 font-extrabold ${rankColor(run.normalized_score >= 92 ? 'S' : run.normalized_score >= 84 ? 'A' : 'B')}`}>
                           {run.percentile.toFixed(1)}th
                         </span>
                       </td>

@@ -88,39 +88,39 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between text-xs px-1">
-        <span className="text-zinc-400">
+        <span className="px-3 py-1 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/15 text-[#FFF6E5] font-bold">
           Numbers Active:{' '}
-          <span className="font-mono-tabular text-violet-300 font-bold text-sm">{count}</span>
+          <span className="font-mono-tabular text-[#D9FF00] font-extrabold text-sm">{count}</span>
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/15">
           {Array.from({ length: 3 }).map((_, i) => (
             <Heart
               key={i}
               className={`w-4 h-4 ${
-                i < 3 - strikes ? 'text-rose-400 fill-rose-400' : 'text-zinc-700'
+                i < 3 - strikes ? 'text-[#FF4D2E] fill-[#FF4D2E]' : 'text-[#FFF6E5]/20'
               }`}
             />
           ))}
         </div>
       </div>
 
-      <div className="rounded-2xl arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-center animate-stage-enter">
+      <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-center animate-stage-enter">
         {phase === 'idle' ? (
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">
-              <Brain className="w-6 h-6" />
+          <div className="text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#8F4FFF] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] -rotate-3 flex items-center justify-center text-[#FFF6E5]">
+              <Brain className="w-8 h-8 stroke-[2.5]" />
             </div>
             <div>
-              <h3 className="font-mono-tabular font-bold text-2xl text-white">Chimp Test</h3>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-                Tap squares in order (<span className="text-white font-semibold">1, 2, 3...</span>).
-                Remaining numbers conceal once you tap 1.
+              <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Chimp Test</h3>
+              <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+                Tap squares in ascending order (<span className="text-[#D9FF00] font-extrabold">1, 2, 3...</span>).
+                Remaining blocks hide the instant you tap 1.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+              className="px-8 py-3 btn-primary text-sm cursor-pointer"
             >
               Start Chimp Test
             </button>
@@ -130,20 +130,20 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
             {Array.from({ length: COLS * ROWS }).map((_, idx) => {
               const num = cells.get(idx);
               if (!num) {
-                return <div key={idx} className="aspect-square rounded-2xl border border-white/[0.025]" />;
+                return <div key={idx} className="aspect-square rounded-2xl border border-[#FFF6E5]/[0.05]" />;
               }
               return (
                 <button
                   key={idx}
                   type="button"
                   onPointerDown={() => handleCellClick(idx)}
-                  className={`aspect-square rounded-2xl border-2 font-mono-tabular font-extrabold text-lg sm:text-xl flex items-center justify-center transition-all duration-150 cursor-pointer ${
+                  className={`aspect-square rounded-2xl border-[2.5px] border-[#0E0D0B] font-mono-tabular font-extrabold text-lg sm:text-xl flex items-center justify-center transition-all duration-150 cursor-pointer ${
                     masked
-                      ? 'bg-zinc-100 border-white text-transparent shadow-[0_0_24px_rgba(255,255,255,0.28)] hover:scale-95'
-                      : 'bg-violet-500/20 border-violet-300/70 text-white hover:bg-violet-500/35 shadow-[0_0_18px_rgba(157,107,255,0.2)]'
+                      ? 'bg-[#FFF6E5] text-[#FFF6E5] shadow-[3px_3px_0px_#D9FF00] hover:scale-95'
+                      : 'bg-[#8F4FFF] text-[#FFF6E5] shadow-[3px_3px_0px_#D9FF00] hover:bg-[#D9FF00] hover:text-[#0E0D0B]'
                   }`}
                 >
-                  {masked ? '•' : num}
+                  {masked ? '' : num}
                 </button>
               );
             })}

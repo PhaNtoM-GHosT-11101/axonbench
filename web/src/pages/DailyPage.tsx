@@ -74,7 +74,7 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
 
   if (!dailyData) {
     return (
-      <div className="max-w-2xl mx-auto surface-card rounded-[4px] p-10 text-center font-mono-tabular text-xs text-zinc-400">
+      <div className="max-w-2xl mx-auto arena-stage rounded-3xl p-10 text-center font-mono-tabular text-xs text-[#D9FF00]">
         {error ? error : 'Loading deterministic daily calibration...'}
       </div>
     );
@@ -135,31 +135,31 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
 
   return (
     <div className="max-w-3xl mx-auto space-y-5 animate-stage-enter">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[#FFF6E5] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[5px_5px_0px_#FF4D2E]">
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate(requestedDay ? '/archive' : '/')}
-            className="p-2 border border-white/[0.12] rounded-xl hover:border-white/35 text-zinc-300 cursor-pointer"
+            className="w-10 h-10 bg-white border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] rounded-xl hover:bg-[#D9FF00] flex items-center justify-center text-[#0E0D0B] cursor-pointer transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
           </button>
           <div>
-            <div className="font-mono-tabular font-bold text-sm tracking-[0.2em] text-white uppercase">
+            <div className="font-display font-extrabold text-lg text-[#0E0D0B] uppercase tracking-tight">
               DAILY #{ch.challenge_number}
             </div>
-            <div className="font-mono-tabular text-xs text-zinc-500">
+            <div className="font-mono-tabular text-xs text-[#0E0D0B]/65">
               {ch.day_utc} · seed {ch.seed_fingerprint}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-mono-tabular">
-          <span className="inline-flex items-center gap-1.5 text-amber-300">
-            <Flame className="w-3.5 h-3.5" /> {dailyData.current_streak}d streak
+        <div className="flex items-center gap-2.5 text-xs font-mono-tabular">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] font-extrabold">
+            <Flame className="w-3.5 h-3.5 fill-[#FF4D2E] text-[#FF4D2E]" /> {dailyData.current_streak}d streak
           </span>
           <button
             onClick={() => onNavigate('/archive')}
-            className="px-2.5 py-1 btn-outline text-[11px] cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FF73E6] text-[#0E0D0B] border-2 border-[#0E0D0B] font-display font-extrabold text-xs cursor-pointer transition-colors"
           >
             Archive
           </button>
@@ -168,17 +168,17 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
 
       {evaluation ? (
         <div className="space-y-6 animate-pop-in">
-          <div className="surface-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="rounded-3xl p-6 sm:p-8 space-y-6 bg-[#FFF6E5] text-[#0E0D0B] border-[3px] border-[#0E0D0B] shadow-[8px_8px_0px_#D9FF00]">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="font-mono-tabular text-xs uppercase tracking-widest text-[#28DCFF]">
-                  Calibration Score
+                <div className="inline-block px-2.5 py-0.5 rounded-full bg-[#2E5BFF] text-[#FFF6E5] border-2 border-[#0E0D0B] font-mono-tabular text-[11px] font-extrabold uppercase tracking-widest">
+                  Daily Perceptle Score
                 </div>
-                <div className="flex items-baseline gap-3 mt-1">
-                  <span className="text-5xl font-mono-tabular font-bold text-white">
+                <div className="flex items-baseline gap-2.5 mt-2">
+                  <span className="text-5xl font-display font-extrabold font-mono-tabular text-[#0E0D0B]">
                     {evaluation.total_score.toFixed(1)}
                   </span>
-                  <span className="text-zinc-500 font-mono-tabular">/ 100</span>
+                  <span className="text-[#0E0D0B]/55 font-mono-tabular font-bold">/ 100</span>
                 </div>
                 <div className="text-2xl tracking-widest mt-2">{evaluation.emoji_grid}</div>
               </div>
@@ -186,14 +186,14 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
               <div className="flex items-center gap-4">
                 {percentile !== undefined && (
                   <div className="text-right font-mono-tabular">
-                    <div className="text-[11px] text-zinc-400">Standing</div>
-                    <div className="text-lg font-bold text-emerald-300">
+                    <div className="text-[11px] font-bold uppercase text-[#0E0D0B]/60">Standing</div>
+                    <div className="text-lg font-extrabold text-[#2E5BFF]">
                       Top {Math.max(0.1, 100 - percentile).toFixed(1)}%
                     </div>
                   </div>
                 )}
                 <div
-                  className={`w-16 h-16 rounded-[4px] border flex items-center justify-center font-mono-tabular font-bold text-3xl ${rankColor(
+                  className={`w-16 h-16 rounded-2xl border-[2.5px] shadow-[4px_4px_0px_#0E0D0B] flex items-center justify-center font-display font-extrabold text-3xl ${rankColor(
                     evaluation.rank_grade
                   )}`}
                 >
@@ -206,19 +206,19 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
               {evaluation.rounds.map((r, i) => (
                 <div
                   key={r.game_id}
-                  className="rounded-[3px] bg-[#0C0F14] border border-white/[0.1] p-3 space-y-1"
+                  className="rounded-2xl bg-[#0E0D0B] text-[#FFF6E5] border-2 border-[#0E0D0B] p-3 space-y-1"
                 >
                   <div className="flex items-center justify-between text-xs font-mono-tabular">
-                    <span className="font-semibold text-zinc-300">{ROUND_LABELS[i]}</span>
+                    <span className="font-bold text-[#FFF6E5]/80">{ROUND_LABELS[i]}</span>
                     <span>{r.emoji}</span>
                   </div>
-                  <div className="text-2xl font-mono-tabular font-bold text-white">
+                  <div className="text-2xl font-display font-extrabold font-mono-tabular text-[#D9FF00]">
                     {r.score.toFixed(1)}
                   </div>
-                  <div className="text-[11px] font-mono-tabular text-zinc-500">
+                  <div className="text-[11px] font-mono-tabular text-[#FFF6E5]/60">
                     {r.guess_display} vs {r.actual_display}
                   </div>
-                  <div className="text-[11px] font-mono-tabular text-[#28DCFF]">{r.delta_display}</div>
+                  <div className="text-[11px] font-mono-tabular font-bold text-[#3DFFAE]">{r.delta_display}</div>
                 </div>
               ))}
             </div>
@@ -235,7 +235,7 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
               {dailyData.completed && (
                 <button
                   onClick={replayDailyLocal}
-                  className="px-4 py-2.5 btn-outline text-xs inline-flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] font-display font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer transition"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Replay Seed
                 </button>
@@ -243,17 +243,17 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
             </div>
           </div>
 
-          <div className="surface-card rounded-2xl p-5 space-y-3">
-            <h2 className="font-mono-tabular font-bold text-xs uppercase tracking-widest text-white flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-amber-300" /> #{ch.challenge_number} Leaderboard
+          <div className="arena-stage rounded-3xl p-5 sm:p-6 space-y-3">
+            <h2 className="font-display font-extrabold text-sm uppercase tracking-wider text-[#FFF6E5] flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-[#D9FF00]" /> #{ch.challenge_number} Leaderboard
             </h2>
             {leaderboard.length === 0 ? (
-              <p className="text-xs font-mono-tabular text-zinc-500">No entries yet for {ch.day_utc}.</p>
+              <p className="text-xs font-mono-tabular text-[#FFF6E5]/60">No entries yet for {ch.day_utc}.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono-tabular">
                   <thead>
-                    <tr className="text-left text-zinc-500 border-b border-white/[0.08]">
+                    <tr className="text-left text-[#FFF6E5]/55 border-b-2 border-[#FFF6E5]/15">
                       <th className="pb-2">#</th>
                       <th className="pb-2">Player</th>
                       <th className="pb-2">Grid</th>
@@ -261,24 +261,24 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
                       <th className="pb-2 text-right">Score</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-[#FFF6E5]/10">
                     {leaderboard.map((row) => (
                       <tr key={`${row.rank}-${row.display_name}`}>
-                        <td className="py-2 text-zinc-400">{row.rank}</td>
-                        <td className="py-2 text-white flex items-center gap-2">
+                        <td className="py-2.5 font-extrabold text-[#D9FF00]">{row.rank}</td>
+                        <td className="py-2.5 text-[#FFF6E5] flex items-center gap-2">
                           <span
-                            className="w-2 h-2 rounded-full"
+                            className="w-2.5 h-2.5 rounded-full border border-[#0E0D0B]"
                             style={{ backgroundColor: `hsl(${row.avatar_hue}, 82%, 62%)` }}
                           />
                           {row.display_name}
                         </td>
-                        <td className="py-2">{row.emoji_grid}</td>
-                        <td className="py-2">
-                          <span className={`px-1.5 py-0.5 border rounded-[2px] font-bold ${rankColor(row.rank_grade)}`}>
+                        <td className="py-2.5">{row.emoji_grid}</td>
+                        <td className="py-2.5">
+                          <span className={`px-2 py-0.5 border-2 rounded-md font-extrabold ${rankColor(row.rank_grade)}`}>
                             {row.rank_grade}
                           </span>
                         </td>
-                        <td className="py-2 text-right font-bold text-[#28DCFF]">
+                        <td className="py-2.5 text-right font-extrabold text-[#D9FF00]">
                           {row.total_score.toFixed(1)}
                         </td>
                       </tr>
@@ -292,24 +292,24 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
       ) : (
         <div className="space-y-4">
           {dailyData.completed && (
-            <div className="flex items-center justify-between px-3.5 py-2 border border-amber-400/30 bg-amber-500/10 rounded-[3px] text-xs font-mono-tabular text-amber-200">
+            <div className="flex items-center justify-between px-4 py-2.5 border-2 border-[#0E0D0B] bg-[#D9FF00] text-[#0E0D0B] rounded-2xl text-xs font-mono-tabular font-bold shadow-[3px_3px_0px_#0E0D0B]">
               <span>Unranked Replay — Official score ({dailyData.completed.total_score.toFixed(1)}) preserved.</span>
-              <button onClick={() => setEvaluation(dailyData.completed)} className="underline font-bold cursor-pointer">
+              <button onClick={() => setEvaluation(dailyData.completed)} className="underline font-extrabold cursor-pointer">
                 Scorecard
               </button>
             </div>
           )}
 
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-5 gap-2">
             {ROUND_LABELS.map((label, idx) => (
               <div
                 key={label}
-                className={`py-1.5 px-2 border rounded-[3px] text-center font-mono-tabular text-xs transition ${
+                className={`py-2 px-2 border-2 rounded-xl text-center font-mono-tabular text-xs font-extrabold transition ${
                   idx < step
-                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    ? 'bg-[#3DFFAE] border-[#0E0D0B] text-[#0E0D0B]'
                     : idx === step
-                    ? 'bg-[#28DCFF]/10 border-[#28DCFF] text-white font-semibold'
-                    : 'bg-transparent border-white/[0.1] text-zinc-500'
+                    ? 'bg-[#D9FF00] border-[#0E0D0B] text-[#0E0D0B] shadow-[3px_3px_0px_#FF4D2E]'
+                    : 'bg-[#181612] border-[#FFF6E5]/15 text-[#FFF6E5]/55'
                 }`}
               >
                 {idx + 1}. {label}
@@ -318,13 +318,13 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
           </div>
 
           {error && (
-            <div className="p-3 rounded-[3px] bg-rose-500/15 border border-rose-500/35 text-xs font-mono-tabular text-rose-300">
+            <div className="p-3.5 rounded-2xl bg-[#FF4D2E] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-bold text-[#FFF6E5]">
               {error}
             </div>
           )}
 
           {submitting ? (
-            <div className="surface-card rounded-[4px] p-12 text-center font-mono-tabular text-xs text-[#28DCFF]">
+            <div className="arena-stage rounded-3xl p-12 text-center font-mono-tabular text-xs font-bold text-[#D9FF00]">
               Grading calibration rounds...
             </div>
           ) : (

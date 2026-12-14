@@ -116,16 +116,17 @@ export function PerceptAngleGame({
           let delta = ((targetDegRef.current - visualDegRef.current + 540) % 360) - 180;
           visualDegRef.current = (visualDegRef.current + delta * 0.28 + 360) % 360;
 
-          // Outer dial face & concentric hairline rings
-          ctx.fillStyle = 'rgba(7, 10, 18, 0.72)';
-          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-          ctx.lineWidth = 1.5;
+          // Outer dial face & concentric rings
+          ctx.fillStyle = '#0E0D0B';
+          ctx.strokeStyle = '#FFF6E5';
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.arc(cx, cy, 122, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+          ctx.strokeStyle = 'rgba(255,246,229,0.14)';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.arc(cx, cy, 78, 0, Math.PI * 2);
           ctx.stroke();
@@ -135,10 +136,10 @@ export function PerceptAngleGame({
             const deg = i * 5;
             const rad = (deg * Math.PI) / 180;
             const major = deg % 30 === 0;
-            const r1 = major ? 110 : 116;
+            const r1 = major ? 109 : 116;
             const r2 = 122;
-            ctx.strokeStyle = major ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
-            ctx.lineWidth = major ? 1.5 : 1;
+            ctx.strokeStyle = major ? 'rgba(255,246,229,0.55)' : 'rgba(255,246,229,0.2)';
+            ctx.lineWidth = major ? 2 : 1.2;
             ctx.beginPath();
             ctx.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
             ctx.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
@@ -161,28 +162,29 @@ export function PerceptAngleGame({
             ctx.stroke();
             if (!dashed) {
               ctx.fillStyle = color;
-              ctx.shadowColor = color;
-              ctx.shadowBlur = 12;
+              ctx.strokeStyle = '#0E0D0B';
+              ctx.lineWidth = 2;
               ctx.beginPath();
-              ctx.arc(tx, ty, 6.5, 0, Math.PI * 2);
+              ctx.arc(tx, ty, 7.5, 0, Math.PI * 2);
               ctx.fill();
+              ctx.stroke();
             }
             ctx.restore();
           };
 
           // Optical decoys during study
           if (phaseRef.current === 'study') {
-            drawRay(s.decoy_deg_a, 78, 'rgba(255,255,255,0.18)', 2, true);
-            drawRay(s.decoy_deg_b, 78, 'rgba(255,255,255,0.18)', 2, true);
+            drawRay(s.decoy_deg_a, 78, 'rgba(255,115,230,0.45)', 2, true);
+            drawRay(s.decoy_deg_b, 78, 'rgba(255,115,230,0.45)', 2, true);
           }
 
           // Shaded error wedge on reveal
           if (phaseRef.current === 'reveal') {
             const a1 = (s.reference_deg * Math.PI) / 180;
             const a2 = (visualDegRef.current * Math.PI) / 180;
-            let diff = ((visualDegRef.current - s.reference_deg + 540) % 360) - 180;
+            const diff = ((visualDegRef.current - s.reference_deg + 540) % 360) - 180;
             ctx.save();
-            ctx.fillStyle = 'rgba(52, 245, 197, 0.18)';
+            ctx.fillStyle = 'rgba(61, 255, 174, 0.24)';
             ctx.beginPath();
             ctx.moveTo(cx, cy);
             ctx.arc(cx, cy, 102, a1, a2, diff < 0);
@@ -193,19 +195,22 @@ export function PerceptAngleGame({
 
           // Target ray
           if (phaseRef.current === 'study' || phaseRef.current === 'reveal') {
-            drawRay(s.reference_deg, 104, '#34F5C5', 4);
+            drawRay(s.reference_deg, 104, '#3DFFAE', 4.5);
           }
 
           // User rotating ray
           if (phaseRef.current === 'adjust' || phaseRef.current === 'reveal') {
-            drawRay(visualDegRef.current, 104, '#FFB020', 3.5);
+            drawRay(visualDegRef.current, 104, '#D9FF00', 4);
           }
 
-          // Center jewel
-          ctx.fillStyle = '#FFFFFF';
+          // Center pin
+          ctx.fillStyle = '#FFF6E5';
+          ctx.strokeStyle = '#0E0D0B';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
         }
       }
       raf = requestAnimationFrame(frame);
@@ -264,28 +269,28 @@ export function PerceptAngleGame({
   };
 
   return (
-    <div className="rounded-2xl arena-stage p-5 sm:p-7 min-h-[420px] flex flex-col justify-between animate-stage-enter">
+    <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[420px] flex flex-col justify-between animate-stage-enter">
       {phase === 'idle' ? (
         <div className="my-auto text-center space-y-5">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
-            <Compass className="w-7 h-7" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#00D4FF] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] rotate-3 flex items-center justify-center text-[#0E0D0B]">
+            <Compass className="w-8 h-8 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="font-display font-bold text-2xl text-white">Angle Match</h3>
-            <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-              Memorize the target vector past decoy lines, then rotate the spring-damped gyroscope to match.
+            <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Angle Match</h3>
+            <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+              Memorize the green vector past decoy lines, then swing the dial back to its exact angle.
             </p>
           </div>
-          <div className="flex items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-2">
             {(['normal', 'hard', 'extreme'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold uppercase border cursor-pointer transition ${
+                className={`px-4 py-1.5 rounded-xl text-xs font-display font-extrabold uppercase border-2 cursor-pointer transition ${
                   difficulty === d
-                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
-                    : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
+                    ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
+                    : 'bg-[#221E18] border-[#FFF6E5]/15 text-[#FFF6E5]/70 hover:text-[#FFF6E5]'
                 }`}
               >
                 {d}
@@ -295,7 +300,7 @@ export function PerceptAngleGame({
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-3 btn-primary text-xs cursor-pointer"
+            className="px-8 py-3 btn-primary text-sm cursor-pointer"
           >
             Show Target Angle
           </button>
@@ -316,14 +321,14 @@ export function PerceptAngleGame({
           </div>
 
           {phase === 'study' && (
-            <div className="text-center text-xs uppercase tracking-[0.2em] text-[#34F5C5] font-semibold">
+            <div className="text-center text-xs uppercase tracking-[0.2em] text-[#3DFFAE] font-extrabold">
               Encoding Orientation...
             </div>
           )}
 
           {phase === 'adjust' && (
             <div className="space-y-3 pt-2">
-              <div className="text-center text-xs text-zinc-400">
+              <div className="text-center text-xs text-[#FFF6E5]/70">
                 Drag smoothly around dial or nudge with ← / → arrow keys
               </div>
               <button
@@ -340,16 +345,16 @@ export function PerceptAngleGame({
             <div className="pt-3 flex flex-wrap items-center justify-between gap-4 animate-pop-in">
               <div className="flex items-center gap-5 text-sm font-mono-tabular">
                 <div>
-                  <span className="text-zinc-400 text-xs block">Yours</span>
-                  <span className="text-amber-300 font-bold text-lg">{guessDeg.toFixed(1)}°</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Yours</span>
+                  <span className="text-[#D9FF00] font-extrabold text-xl">{guessDeg.toFixed(1)}°</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Target</span>
-                  <span className="text-emerald-300 font-bold text-lg">{spec.reference_deg.toFixed(1)}°</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Target</span>
+                  <span className="text-[#3DFFAE] font-extrabold text-xl">{spec.reference_deg.toFixed(1)}°</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 text-xs block">Score</span>
-                  <span className="text-[#28DCFF] font-extrabold text-lg">{score.toFixed(1)} pts</span>
+                  <span className="text-[#FFF6E5]/60 text-xs block">Score</span>
+                  <span className="text-[#FFF6E5] font-extrabold text-xl">{score.toFixed(1)} pts</span>
                 </div>
               </div>
 

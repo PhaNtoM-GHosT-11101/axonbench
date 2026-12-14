@@ -26,20 +26,25 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 animate-stage-enter">
-      <div className="surface-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-mono-tabular font-bold text-base uppercase tracking-widest text-white flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-amber-300" /> Global Rankings
-          </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Verified top players across Neuro-Index and individual benchmarks.
-          </p>
+      <div className="rounded-3xl p-5 bg-[#FFF6E5] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[6px_6px_0px_#D9FF00] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-[#D9FF00] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] flex items-center justify-center text-[#0E0D0B]">
+            <Trophy className="w-5 h-5 stroke-[2.5]" />
+          </div>
+          <div>
+            <h1 className="font-display font-extrabold text-xl text-[#0E0D0B] tracking-tight">
+              Global Standings
+            </h1>
+            <p className="text-xs font-medium text-[#0E0D0B]/70 mt-0.5">
+              Verified top brains across Neuro-Index & individual tests.
+            </p>
+          </div>
         </div>
 
         <select
           value={selected}
           onChange={(e) => setSelected(e.target.value)}
-          className="px-3.5 py-2 rounded-[3px] bg-[#0C0F14] border border-white/[0.16] text-xs font-mono-tabular text-white focus:outline-none focus:border-[#28DCFF] cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] text-xs font-mono-tabular font-bold text-[#0E0D0B] focus:outline-none cursor-pointer"
         >
           <option value="overall">Overall Neuro-Index</option>
           {games.map((g) => (
@@ -50,60 +55,60 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
         </select>
       </div>
 
-      <div className="surface-card rounded-2xl p-5">
+      <div className="arena-stage rounded-3xl p-5 sm:p-6">
         {loading ? (
-          <div className="py-12 text-center font-mono-tabular text-xs text-zinc-400">Loading standings...</div>
+          <div className="py-12 text-center font-mono-tabular text-xs text-[#D9FF00]">Loading standings...</div>
         ) : rows.length === 0 ? (
-          <div className="py-12 text-center font-mono-tabular text-xs text-zinc-500">
+          <div className="py-12 text-center font-mono-tabular text-xs text-[#FFF6E5]/60">
             No ranked runs recorded yet. Play a test to claim #1.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs font-mono-tabular">
               <thead>
-                <tr className="text-left uppercase tracking-wider text-zinc-500 border-b border-white/[0.08]">
-                  <th className="pb-2.5">#</th>
-                  <th className="pb-2.5">Player</th>
-                  <th className="pb-2.5">Tier</th>
-                  <th className="pb-2.5 text-right">{selected === 'overall' ? 'Tests' : 'Best'}</th>
-                  <th className="pb-2.5 text-right">Runs</th>
-                  <th className="pb-2.5 text-right">{selected === 'overall' ? 'Index' : 'Score'}</th>
+                <tr className="text-left uppercase tracking-wider text-[#FFF6E5]/55 border-b-2 border-[#FFF6E5]/15">
+                  <th className="pb-3">#</th>
+                  <th className="pb-3">Player</th>
+                  <th className="pb-3">Tier</th>
+                  <th className="pb-3 text-right">{selected === 'overall' ? 'Tests' : 'Best'}</th>
+                  <th className="pb-3 text-right">Runs</th>
+                  <th className="pb-3 text-right">{selected === 'overall' ? 'Index' : 'Score'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-[#FFF6E5]/10">
                 {rows.map((r) => (
-                  <tr key={`${r.rank}-${r.display_name}`} className="hover:bg-white/[0.02]">
-                    <td className="py-2.5 font-bold text-zinc-400">{r.rank}</td>
-                    <td className="py-2.5 text-white">
+                  <tr key={`${r.rank}-${r.display_name}`} className="hover:bg-[#FFF6E5]/[0.04]">
+                    <td className="py-3 font-extrabold text-[#D9FF00]">{r.rank}</td>
+                    <td className="py-3 text-[#FFF6E5] font-semibold">
                       <div className="flex items-center gap-2">
                         <span
-                          className="w-2 h-2 rounded-full"
+                          className="w-2.5 h-2.5 rounded-full border border-[#0E0D0B]"
                           style={{ backgroundColor: `hsl(${r.avatar_hue}, 82%, 62%)` }}
                         />
                         <span>{r.display_name}</span>
-                        {r.username && <span className="text-zinc-500">@{r.username}</span>}
+                        {r.username && <span className="text-[#FFF6E5]/50">@{r.username}</span>}
                       </div>
                     </td>
-                    <td className="py-2.5">
+                    <td className="py-3">
                       <span
-                        className={`px-1.5 py-0.5 rounded-[2px] border font-bold ${
+                        className={`px-2 py-0.5 rounded-md border-2 font-extrabold ${
                           selected === 'overall'
-                            ? 'border-[#28DCFF]/40 bg-[#28DCFF]/10 text-[#28DCFF]'
+                            ? 'border-[#0E0D0B] bg-[#3DFFAE] text-[#0E0D0B]'
                             : rankColor(r.tier)
                         }`}
                       >
                         {r.tier}
                       </span>
                     </td>
-                    <td className="py-2.5 text-right text-zinc-300">
+                    <td className="py-3 text-right text-[#FFF6E5]/85">
                       {selected === 'overall'
                         ? `${Math.round(r.raw_value)}/13`
                         : activeGame
                         ? formatRawMetric(r.raw_value, activeGame.unit)
                         : r.raw_value}
                     </td>
-                    <td className="py-2.5 text-right text-zinc-500">{r.runs}</td>
-                    <td className="py-2.5 text-right font-bold text-[#28DCFF]">
+                    <td className="py-3 text-right text-[#FFF6E5]/55">{r.runs}</td>
+                    <td className="py-3 text-right font-extrabold text-[#D9FF00] text-sm">
                       {selected === 'overall' ? Math.round(r.score) : r.score.toFixed(1)}
                     </td>
                   </tr>

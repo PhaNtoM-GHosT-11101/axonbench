@@ -9,15 +9,15 @@ interface Props {
 }
 
 const PAD_COLORS = [
-  'bg-cyan-400 border-cyan-200 shadow-[0_0_32px_rgba(6,229,255,0.7)]',
-  'bg-sky-400 border-sky-200 shadow-[0_0_32px_rgba(56,189,248,0.7)]',
-  'bg-violet-400 border-violet-200 shadow-[0_0_32px_rgba(167,139,250,0.7)]',
-  'bg-emerald-400 border-emerald-200 shadow-[0_0_32px_rgba(52,211,153,0.7)]',
-  'bg-amber-400 border-amber-200 shadow-[0_0_32px_rgba(251,191,36,0.7)]',
-  'bg-pink-400 border-pink-200 shadow-[0_0_32px_rgba(244,114,182,0.7)]',
-  'bg-teal-400 border-teal-200 shadow-[0_0_32px_rgba(45,212,191,0.7)]',
-  'bg-indigo-400 border-indigo-200 shadow-[0_0_32px_rgba(129,140,248,0.7)]',
-  'bg-lime-400 border-lime-200 shadow-[0_0_32px_rgba(163,230,53,0.7)]',
+  'bg-[#D9FF00] border-[#0E0D0B] shadow-[4px_4px_0px_#FFF6E5]',
+  'bg-[#00D4FF] border-[#0E0D0B] shadow-[4px_4px_0px_#FFF6E5]',
+  'bg-[#8F4FFF] border-[#0E0D0B] shadow-[4px_4px_0px_#FFF6E5]',
+  'bg-[#3DFFAE] border-[#0E0D0B] shadow-[4px_4px_0px_#FFF6E5]',
+  'bg-[#FF4D2E] border-[#0E0D0B] shadow-[4px_4px_0px_#FFF6E5]',
+  'bg-[#FF73E6] border-[#0E0D0B] shadow-[4px_4px_0px_#FFF6E5]',
+  'bg-[#2E5BFF] border-[#0E0D0B] shadow-[4px_4px_0px_#FFF6E5]',
+  'bg-[#FFF6E5] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00]',
+  'bg-[#D9FF00] border-[#0E0D0B] shadow-[4px_4px_0px_#FF73E6]',
 ];
 
 const KEY_TO_PAD: Record<string, number> = {
@@ -133,19 +133,19 @@ export function SequenceMemoryGame({ onBeginRun, onComplete }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between text-xs px-1">
-        <span className="text-zinc-400">
+        <span className="px-3 py-1 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/15 text-[#FFF6E5] font-bold">
           Sequence Level:{' '}
-          <span className="font-mono-tabular font-bold text-violet-300 text-sm">
+          <span className="font-mono-tabular font-extrabold text-[#D9FF00] text-sm">
             {sequence.length || 1}
           </span>
         </span>
         {phase !== 'idle' && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#221E18] border-2 border-[#FFF6E5]/15">
             {sequence.map((_, idx) => (
               <span
                 key={idx}
-                className={`w-2 h-2 rounded-full transition ${
-                  idx < userStep ? 'bg-violet-400' : 'bg-white/15'
+                className={`w-2.5 h-2.5 rounded-full border border-[#0E0D0B] transition ${
+                  idx < userStep ? 'bg-[#D9FF00]' : 'bg-[#FFF6E5]/20'
                 }`}
               />
             ))}
@@ -154,33 +154,33 @@ export function SequenceMemoryGame({ onBeginRun, onComplete }: Props) {
       </div>
 
       <div
-        className={`rounded-2xl arena-stage p-6 sm:p-10 flex flex-col items-center justify-center min-h-[410px] transition-colors animate-stage-enter ${
-          phase === 'input' ? 'border-[#28DCFF]/50' : ''
+        className={`rounded-3xl arena-stage p-6 sm:p-10 flex flex-col items-center justify-center min-h-[410px] transition-colors animate-stage-enter ${
+          phase === 'input' ? 'ring-2 ring-[#D9FF00]' : ''
         }`}
       >
         {phase === 'idle' ? (
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">
-              <Grid3X3 className="w-6 h-6" />
+          <div className="text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF73E6] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] -rotate-3 flex items-center justify-center text-[#0E0D0B]">
+              <Grid3X3 className="w-8 h-8 stroke-[2.5]" />
             </div>
             <div>
-              <h3 className="font-mono-tabular font-bold text-2xl text-white">Sequence Memory</h3>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-                Watch and hear the lit pads, then echo the sequence (clicks or keys{' '}
-                <kbd className="px-1.5 py-0.5 rounded-[2px] bg-white/10 font-mono-tabular">1–9</kbd>).
+              <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Sequence Memory</h3>
+              <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+                Watch and hear the MPC drum pads light up, then echo the beat (clicks or keys{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-[#FFF6E5]/15 font-mono-tabular text-[#D9FF00]">1–9</kbd>).
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+              className="px-8 py-3 btn-primary text-sm cursor-pointer"
             >
               Start Sequence
             </button>
           </div>
         ) : (
           <div className="space-y-4 w-full max-w-[330px]">
-            <div className="text-center text-xs uppercase tracking-[0.2em] font-semibold text-zinc-400">
+            <div className="text-center text-xs uppercase tracking-[0.2em] font-mono-tabular font-bold text-[#FFF6E5]/65">
               {phase === 'showing' ? 'Listen & Watch' : 'Echo Pattern'}
             </div>
             <div className="grid grid-cols-3 gap-3.5 aspect-square">
@@ -193,12 +193,12 @@ export function SequenceMemoryGame({ onBeginRun, onComplete }: Props) {
                     type="button"
                     disabled={phase !== 'input'}
                     onPointerDown={() => handleTileTap(idx)}
-                    className={`rounded-2xl border-2 transition-all duration-100 flex items-center justify-center font-mono-tabular text-xs cursor-pointer ${
+                    className={`rounded-2xl border-[2.5px] transition-all duration-100 flex items-center justify-center font-mono-tabular text-sm font-extrabold cursor-pointer ${
                       isBad
-                        ? 'bg-rose-500 border-rose-200 scale-95 shadow-[0_0_30px_rgba(244,63,94,0.8)] animate-shake text-white'
+                        ? 'bg-[#FF4D2E] border-[#0E0D0B] scale-95 animate-shake text-[#FFF6E5]'
                         : isLit
-                        ? `${PAD_COLORS[idx]} scale-95 text-zinc-950 font-bold`
-                        : 'bg-white/[0.04] border-white/[0.09] hover:bg-white/[0.09] text-zinc-600'
+                        ? `${PAD_COLORS[idx]} scale-95 text-[#0E0D0B]`
+                        : 'bg-[#26221C] border-[#0E0D0B] shadow-[inset_0_-3px_0_rgba(0,0,0,0.55)] hover:bg-[#332E26] text-[#FFF6E5]/35'
                     }`}
                   >
                     {idx + 1}

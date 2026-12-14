@@ -125,28 +125,32 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
 
   return (
     <div className="max-w-3xl mx-auto space-y-5 animate-stage-enter">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[#FFF6E5] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[5px_5px_0px_#D9FF00]">
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate('/')}
-            className="p-2 rounded-xl border border-white/[0.12] hover:border-white/35 text-zinc-300 cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-white border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] hover:bg-[#D9FF00] flex items-center justify-center text-[#0E0D0B] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
           </button>
           <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-mono-tabular font-bold text-lg text-white">{meta.plainTitle}</h1>
-              <span className={`text-[10px] font-mono-tabular uppercase tracking-widest px-1.5 py-0.5 rounded-[2px] border ${meta.badgeClass}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display font-extrabold text-xl text-[#0E0D0B] tracking-tight">
+                {meta.plainTitle}
+              </h1>
+              <span className={`text-[10px] font-mono-tabular font-bold uppercase tracking-widest px-2 py-0.5 rounded-md ${meta.badgeClass}`}>
                 {meta.codename}
               </span>
             </div>
-            <p className="text-xs text-zinc-400">{meta.howToPlay}</p>
+            <p className="text-xs font-medium text-[#0E0D0B]/75 mt-0.5">{meta.howToPlay}</p>
           </div>
         </div>
 
-        <div className="text-right text-xs font-mono-tabular">
-          <div className="text-zinc-500">{game.personal_best ? 'Personal Best' : 'Global Median'}</div>
-          <div className="font-bold text-[#28DCFF] text-sm">
+        <div className="text-right text-xs font-mono-tabular px-3 py-1.5 rounded-xl bg-[#0E0D0B] text-[#FFF6E5] border-2 border-[#0E0D0B]">
+          <div className="text-[10px] uppercase tracking-wider text-[#FFF6E5]/60 font-bold">
+            {game.personal_best ? 'Personal Best' : 'Global Median'}
+          </div>
+          <div className="font-extrabold text-[#D9FF00] text-sm">
             {game.personal_best
               ? formatRawMetric(game.personal_best.best_raw_value, game.unit)
               : dist
@@ -157,11 +161,11 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
       </div>
 
       {error && (
-        <div className="p-3 rounded-[3px] bg-rose-500/15 border border-rose-500/40 text-xs font-mono-tabular text-rose-200 flex items-center justify-between">
+        <div className="p-3.5 rounded-2xl bg-[#FF4D2E] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#0E0D0B] text-xs font-mono-tabular font-bold text-[#FFF6E5] flex items-center justify-between gap-3">
           <span>{error}</span>
           <button
             onClick={handleRetry}
-            className="px-3 py-1 rounded-[2px] bg-rose-500 text-white font-bold cursor-pointer"
+            className="px-3 py-1 rounded-xl bg-[#FFF6E5] text-[#0E0D0B] border-2 border-[#0E0D0B] font-extrabold cursor-pointer shrink-0"
           >
             Reset
           </button>
@@ -169,7 +173,7 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
       )}
 
       {submitting ? (
-        <div className="surface-card rounded-[4px] p-12 text-center font-mono-tabular text-xs text-[#28DCFF]">
+        <div className="arena-stage rounded-3xl p-12 text-center font-mono-tabular text-xs font-bold text-[#D9FF00]">
           Recording verified telemetry...
         </div>
       ) : result ? (
@@ -192,12 +196,12 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
             <button
               key={item.id}
               onClick={() => onNavigate(`/play/${item.slug}`)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              style={active ? { backgroundColor: m.bgHex, color: m.inkText ? '#0E0D0B' : '#FFF6E5' } : undefined}
+              className={`px-3 py-1.5 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-r from-[#00E5FF] to-[#18FFB2] border-transparent text-zinc-950 shadow-sm'
-                  : 'bg-white/[0.04] border-white/[0.1] text-zinc-300 hover:border-white/30 hover:text-white'
+                  ? 'border-[#0E0D0B] shadow-[3px_3px_0px_#D9FF00]'
+                  : 'bg-[#171512] border-[#FFF6E5]/25 text-[#FFF6E5]/80 hover:border-[#FFF6E5]'
               }`}
-              style={active ? undefined : { borderColor: `${m.accentHex}33` }}
             >
               {displayTitle(item)}
             </button>

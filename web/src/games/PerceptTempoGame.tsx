@@ -152,28 +152,28 @@ export function PerceptTempoGame({
       : 0;
 
   return (
-    <div className="rounded-2xl arena-stage p-6 sm:p-9 min-h-[420px] flex flex-col items-center justify-center animate-stage-enter">
+    <div className="rounded-3xl arena-stage p-6 sm:p-9 min-h-[420px] flex flex-col items-center justify-center animate-stage-enter">
       {phase === 'idle' && (
         <div className="text-center space-y-5">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#28DCFF]/10 border border-[#28DCFF]/30 flex items-center justify-center text-[#28DCFF]">
-            <Radio className="w-7 h-7" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#2E5BFF] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] -rotate-3 flex items-center justify-center text-[#FFF6E5]">
+            <Radio className="w-8 h-8 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="font-display font-bold text-2xl text-white">Beat Tempo</h3>
-            <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-              Absorb the reference beats, then continue tapping the exact steady rhythm silently.
+            <h3 className="font-display font-extrabold text-3xl text-[#FFF6E5]">Beat Tempo</h3>
+            <p className="text-xs text-[#FFF6E5]/75 max-w-md mx-auto mt-1.5">
+              Catch the audible reference pulse, then keep tapping the exact steady beat in silence.
             </p>
           </div>
-          <div className="flex items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-2">
             {(['normal', 'hard', 'extreme'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold uppercase border cursor-pointer transition ${
+                className={`px-4 py-1.5 rounded-xl text-xs font-display font-extrabold uppercase border-2 cursor-pointer transition ${
                   difficulty === d
-                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10'
-                    : 'border-white/[0.1] text-zinc-500 hover:text-zinc-200'
+                    ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
+                    : 'bg-[#221E18] border-[#FFF6E5]/15 text-[#FFF6E5]/70 hover:text-[#FFF6E5]'
                 }`}
               >
                 {d}
@@ -183,7 +183,7 @@ export function PerceptTempoGame({
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-3 btn-primary text-xs cursor-pointer"
+            className="px-8 py-3 btn-primary text-sm cursor-pointer"
           >
             Start Metronome
           </button>
@@ -192,7 +192,7 @@ export function PerceptTempoGame({
 
       {phase === 'cue' && (
         <div className="text-center space-y-7">
-          <div className="text-xs uppercase tracking-[0.22em] text-cyan-300 font-semibold">
+          <div className="text-xs uppercase tracking-[0.22em] text-[#D9FF00] font-mono-tabular font-extrabold">
             Locking Tempo • {spec.bpm} BPM
           </div>
 
@@ -200,10 +200,10 @@ export function PerceptTempoGame({
             {cuePulse > 0 && (
               <span
                 key={cuePulse}
-                className="absolute inset-0 rounded-full border-2 border-cyan-300/80 animate-ping"
+                className="absolute inset-0 rounded-full border-[3px] border-[#D9FF00] animate-ping"
               />
             )}
-            <div className="w-28 h-28 rounded-full bg-cyan-500/20 border-2 border-cyan-300 flex items-center justify-center font-display font-extrabold text-4xl text-white shadow-[0_0_40px_rgba(6,229,255,0.3)]">
+            <div className="w-30 h-30 rounded-full bg-[#D9FF00] border-[3px] border-[#0E0D0B] shadow-[5px_5px_0px_#FF73E6] flex items-center justify-center font-display font-extrabold text-4xl text-[#0E0D0B]">
               {cuePulse || '·'}
             </div>
           </div>
@@ -212,8 +212,8 @@ export function PerceptTempoGame({
             {Array.from({ length: spec.cue_beats }).map((_, idx) => (
               <span
                 key={idx}
-                className={`w-3 h-3 rounded-full transition ${
-                  cuePulse > idx ? 'bg-cyan-300 shadow-[0_0_8px_#06E5FF]' : 'bg-white/15'
+                className={`w-3.5 h-3.5 rounded-full border-2 border-[#0E0D0B] transition ${
+                  cuePulse > idx ? 'bg-[#D9FF00]' : 'bg-[#FFF6E5]/20'
                 }`}
               />
             ))}
@@ -223,7 +223,7 @@ export function PerceptTempoGame({
 
       {phase === 'tap' && (
         <div className="text-center space-y-6 w-full max-w-md">
-          <div className="text-xs uppercase tracking-[0.22em] text-emerald-300 font-semibold">
+          <div className="text-xs uppercase tracking-[0.22em] text-[#3DFFAE] font-mono-tabular font-extrabold">
             Silent Continuation • Tap {tapTimestamps.length} / {neededTaps}
           </div>
 
@@ -231,16 +231,16 @@ export function PerceptTempoGame({
             {tapPing > 0 && (
               <span
                 key={tapPing}
-                className="pointer-events-none absolute w-44 h-44 rounded-full border-2 border-emerald-400/75 animate-ping"
+                className="pointer-events-none absolute w-44 h-44 rounded-full border-[3px] border-[#3DFFAE] animate-ping"
               />
             )}
             <button
               type="button"
               onPointerDown={registerTap}
-              className="relative w-44 h-44 rounded-full bg-gradient-to-br from-emerald-400/25 to-cyan-400/15 border-2 border-emerald-400 hover:bg-emerald-400/30 active:scale-92 transition flex flex-col items-center justify-center cursor-pointer select-none shadow-[0_0_50px_rgba(0,229,155,0.22)]"
+              className="relative w-44 h-44 rounded-full bg-[#3DFFAE] border-[3px] border-[#0E0D0B] shadow-[6px_6px_0px_#D9FF00] hover:bg-[#D9FF00] active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0px_#0E0D0B] transition flex flex-col items-center justify-center cursor-pointer select-none"
             >
-              <span className="font-display font-extrabold text-3xl text-white tracking-tight">TAP</span>
-              <span className="text-xs text-emerald-200/80 mt-1">Click or Space</span>
+              <span className="font-display font-extrabold text-4xl text-[#0E0D0B] tracking-tight">TAP</span>
+              <span className="text-xs font-bold text-[#0E0D0B]/75 mt-1">Click or Space</span>
             </button>
           </div>
 
@@ -248,8 +248,8 @@ export function PerceptTempoGame({
             {Array.from({ length: neededTaps }).map((_, idx) => (
               <span
                 key={idx}
-                className={`w-3.5 h-3.5 rounded-full transition ${
-                  idx < tapTimestamps.length ? 'bg-emerald-400 scale-110' : 'bg-white/15'
+                className={`w-3.5 h-3.5 rounded-full border-2 border-[#0E0D0B] transition ${
+                  idx < tapTimestamps.length ? 'bg-[#3DFFAE] scale-110' : 'bg-[#FFF6E5]/20'
                 }`}
               />
             ))}
@@ -261,16 +261,16 @@ export function PerceptTempoGame({
         <div className="w-full max-w-lg space-y-6 animate-pop-in text-center">
           <div className="flex items-center justify-center gap-6 font-mono-tabular">
             <div>
-              <span className="text-zinc-400 text-xs block">Your Avg Beat</span>
-              <span className="text-amber-300 font-bold text-2xl">{avgTap} ms</span>
+              <span className="text-[#FFF6E5]/60 text-xs block">Your Avg Beat</span>
+              <span className="text-[#FF73E6] font-extrabold text-2xl">{avgTap} ms</span>
             </div>
             <div>
-              <span className="text-zinc-400 text-xs block">True Beat</span>
-              <span className="text-emerald-300 font-bold text-2xl">{targetPeriod} ms</span>
+              <span className="text-[#FFF6E5]/60 text-xs block">True Beat</span>
+              <span className="text-[#3DFFAE] font-extrabold text-2xl">{targetPeriod} ms</span>
             </div>
             <div>
-              <span className="text-zinc-400 text-xs block">Precision</span>
-              <span className="text-white font-extrabold text-2xl">{score.toFixed(1)} pts</span>
+              <span className="text-[#FFF6E5]/60 text-xs block">Precision</span>
+              <span className="text-[#D9FF00] font-extrabold text-2xl">{score.toFixed(1)} pts</span>
             </div>
           </div>
 
@@ -278,7 +278,7 @@ export function PerceptTempoGame({
             {intervals.map((ms, i) => (
               <span
                 key={i}
-                className="px-3 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs font-mono-tabular text-zinc-300"
+                className="px-3 py-1 rounded-xl bg-[#0E0D0B] border-2 border-[#FFF6E5]/20 text-xs font-mono-tabular font-bold text-[#FFF6E5]"
               >
                 Beat {i + 1}: {Math.round(ms)}ms ({ms >= targetPeriod ? '+' : ''}
                 {Math.round(ms - targetPeriod)})
