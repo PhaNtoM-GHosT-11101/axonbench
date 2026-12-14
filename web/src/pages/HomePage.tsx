@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Flame, Play, Sparkles, UserCheck, Zap } from 'lucide-react';
+import { AdSlot } from '../components/AdSlot';
 import { CardArtwork } from '../components/CardArtwork';
 import { CommunityPulseSection } from '../components/CommunityPulseSection';
 import { DISCIPLINE_META } from '../games/registry';
@@ -9,6 +10,7 @@ import type {
   DailyFetchResponse,
   GameCatalogItem,
   ProfileResponse,
+  PublicAdConfig,
   UserRecord,
 } from '../types/api';
 
@@ -18,6 +20,7 @@ interface HomePageProps {
   user: UserRecord | null;
   profile: ProfileResponse | null;
   community: CommunitySnapshot | null;
+  publicConfig: PublicAdConfig | null;
   onQuickEnter: (displayName: string, age: number) => Promise<void>;
   onCommunityUpdated: (next: CommunitySnapshot) => void;
   onNavigate: (path: string) => void;
@@ -30,6 +33,7 @@ export function HomePage({
   user,
   profile,
   community,
+  publicConfig,
   onQuickEnter,
   onCommunityUpdated,
   onNavigate,
@@ -416,6 +420,9 @@ export function HomePage({
           })}
         </div>
       </section>
+
+      {/* Non-intrusive Policy-Safe Ad Slot outside Active Gameplay */}
+      <AdSlot placement="home" config={publicConfig} onNavigate={onNavigate} />
 
       {/* Interactive Community Poll & Age Bracket Data Pool */}
       <CommunityPulseSection

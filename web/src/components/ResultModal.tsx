@@ -3,7 +3,14 @@ import { ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
 import { displayTitle } from '../games/registry';
 import { launchConfetti } from '../lib/fx';
 import { formatRawMetric, rankColor } from '../lib/scoring';
-import type { GameAgeStat, GameCatalogItem, RecentRunRow, SubmitRunResponse } from '../types/api';
+import type {
+  GameAgeStat,
+  GameCatalogItem,
+  PublicAdConfig,
+  RecentRunRow,
+  SubmitRunResponse,
+} from '../types/api';
+import { AdSlot } from './AdSlot';
 import { AnimatedNumber } from './AnimatedNumber';
 import { BellCurveChart } from './BellCurveChart';
 
@@ -12,6 +19,8 @@ interface ResultModalProps {
   result: SubmitRunResponse;
   recentRuns?: RecentRunRow[];
   ageStat?: GameAgeStat;
+  publicConfig?: PublicAdConfig | null;
+  onNavigate?: (path: string) => void;
   onRetry: () => void;
   onNextGame?: () => void;
   nextGameLabel?: string;
@@ -22,6 +31,8 @@ export function ResultModal({
   result,
   recentRuns = [],
   ageStat,
+  publicConfig = null,
+  onNavigate,
   onRetry,
   onNextGame,
   nextGameLabel,
@@ -125,6 +136,8 @@ export function ResultModal({
           </button>
         )}
       </div>
+
+      <AdSlot placement="result" config={publicConfig} onNavigate={onNavigate} />
     </div>
   );
 }

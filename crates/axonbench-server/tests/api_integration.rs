@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use tower::ServiceExt;
 
 use axonbench_core::daily::generate_daily;
-use axonbench_server::config::AppConfig;
+use axonbench_server::config::{AdConfig, AdSlotsConfig, AppConfig};
 use axonbench_server::routes::build_router;
 use axonbench_server::state::AppState;
 
@@ -20,6 +20,7 @@ fn test_app() -> (axum::Router, String) {
         app_secret: secret.clone(),
         cors_origin: "*".to_string(),
         seed_demo: false,
+        ads: AdConfig::default(),
     };
     let state = AppState::build(cfg).expect("in-memory state");
     (build_router(state), secret)
@@ -274,6 +275,7 @@ async fn seeded_community_provides_initial_baseline() {
         app_secret: "seeded-test-secret".to_string(),
         cors_origin: "*".to_string(),
         seed_demo: true,
+        ads: AdConfig::default(),
     };
     let state = AppState::build(cfg).expect("seeded in-memory state");
     let app = build_router(state);
@@ -290,4 +292,43 @@ async fn seeded_community_provides_initial_baseline() {
     assert_eq!(status, StatusCode::OK);
     assert!(!lb.as_array().unwrap().is_empty());
     assert!(lb[0]["age"].as_i64().is_some());
+
+    let (status, pub_cfg) =
+        json_request(&app, Method::GET, "/api/config/public", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(pub_cfg["ads_enabled"], true);
+}
+
+#[tokio::test]
+async fn ads_txt_and_public_config_reflect_env_overrides() {
+    let ads = AdConfig {
+        adsense_client: Some("ca-pub-1234567890123456".to_string()),
+        slots: AdSlotsConfig {
+            home: Some("111222333".to_string()),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let cfg = AppConfig {
+        host: "127.0.0.1".to_string(),
+        port: 0,
+        database_path: ":memory:".to_string(),
+        app_secret: "ads-test-secret".to_string(),
+        cors_origin: "*".to_string(),
+        seed_demo: false,
+        ads,
+    };
+    let app = build_router(AppState::build(cfg).expect("ads state"));
+
+    let (status, pub_cfg) =
+        json_request(&app, Method::GET, "/api/config/public", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(pub_cfg["adsense_client"], "ca-pub-1234567890123456");
+    assert_eq!(pub_cfg["slots"]["home"], "111222333");
+
+    let req = Request::builder().method(Method::GET).uri("/ads.txt").body(Body::empty()).unwrap();
+    let resp = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = String::from_utf8(resp.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(body.contains("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0"));
 }

@@ -25,6 +25,12 @@ Returns service uptime, active WebSocket connections, and total recorded runs.
 ### `GET /api/metrics`
 Prometheus-compatible metrics exposition (`axonbench_uptime_seconds`, `axonbench_active_ws`, `axonbench_total_runs`, `axonbench_active_challenge_nonces`).
 
+### `GET /api/config/public`
+Returns runtime monetization configuration (`ads_enabled`, `adsense_client`, `slots`, `direct_sponsor`, `contact_email`).
+
+### `GET /ads.txt` & `GET /robots.txt`
+Root plain-text publisher verification (auto-derived from `ADSENSE_CLIENT` or explicit `ADS_TXT_CONTENT`) and crawler directives.
+
 ---
 
 ## Authentication

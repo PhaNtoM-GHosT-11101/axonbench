@@ -1,10 +1,52 @@
 use std::sync::{atomic::Ordering, Arc};
 
-use axum::{extract::State, response::IntoResponse, Json};
+use axum::{
+    extract::State,
+    http::header,
+    response::{IntoResponse, Response},
+    Json,
+};
 use chrono::Utc;
 use serde::Serialize;
 
+use crate::config::{AdSlotsConfig, DirectSponsorConfig};
 use crate::state::AppState;
+
+#[derive(Serialize)]
+pub struct PublicConfigResponse {
+    pub ads_enabled: bool,
+    pub adsense_client: Option<String>,
+    pub slots: AdSlotsConfig,
+    pub direct_sponsor: Option<DirectSponsorConfig>,
+    pub contact_email: String,
+}
+
+pub async fn public_config(State(state): State<Arc<AppState>>) -> Json<PublicConfigResponse> {
+    let ads = &state.config.ads;
+    Json(PublicConfigResponse {
+        ads_enabled: ads.ads_enabled,
+        adsense_client: ads.adsense_client.clone(),
+        slots: ads.slots.clone(),
+        direct_sponsor: ads.direct_sponsor.clone(),
+        contact_email: ads.contact_email.clone(),
+    })
+}
+
+pub async fn ads_txt(State(state): State<Arc<AppState>>) -> Response {
+    (
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        state.config.ads.resolved_ads_txt(),
+    )
+        .into_response()
+}
+
+pub async fn robots_txt() -> Response {
+    (
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        "User-agent: *\nAllow: /\n",
+    )
+        .into_response()
+}
 
 #[derive(Serialize)]
 pub struct HealthResponse {

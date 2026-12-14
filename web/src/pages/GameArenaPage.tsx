@@ -19,6 +19,7 @@ import { ageBracket, formatRawMetric } from '../lib/scoring';
 import type {
   GameCatalogItem,
   GameTelemetryResponse,
+  PublicAdConfig,
   SubmitRunResponse,
   UserRecord,
 } from '../types/api';
@@ -28,6 +29,7 @@ interface GameArenaPageProps {
   game: GameCatalogItem;
   allGames: GameCatalogItem[];
   user: UserRecord | null;
+  publicConfig: PublicAdConfig | null;
   onNavigate: (path: string) => void;
   onRunRecorded: () => Promise<void>;
 }
@@ -36,6 +38,7 @@ export function GameArenaPage({
   game,
   allGames,
   user,
+  publicConfig,
   onNavigate,
   onRunRecorded,
 }: GameArenaPageProps) {
@@ -210,6 +213,8 @@ export function GameArenaPage({
           result={result}
           recentRuns={recentRuns}
           ageStat={bracketStat}
+          publicConfig={publicConfig}
+          onNavigate={onNavigate}
           onRetry={handleRetry}
           onNextGame={nextGame ? () => onNavigate(`/play/${nextGame.slug}`) : undefined}
           nextGameLabel={nextGame ? `Next: ${displayTitle(nextGame)}` : undefined}

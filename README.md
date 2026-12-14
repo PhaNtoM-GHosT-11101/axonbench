@@ -110,6 +110,7 @@ axonbench/
 
 - **[Architecture Deep Dive](docs/ARCHITECTURE.md)** — Backend design, SQLite WAL tuning, O(1) histograms, anti-cheat pipeline
 - **[REST & WebSocket API Reference](docs/API.md)** — Complete endpoint contracts and curl examples
+- **[Public Deployment & Ad Monetization](docs/DEPLOYMENT.md)** — Public cloud hosting, `/ads.txt`, Privacy/Terms & Google AdSense setup
 - **[Psychophysics & Scoring Science](docs/SCORING_SCIENCE.md)** — Mathematical formulas behind every metric, curve, and Neuro-Index
 - **[Contributing Guide](docs/CONTRIBUTING.md)** — How to add new cognitive/perceptual disciplines and submit PRs
 

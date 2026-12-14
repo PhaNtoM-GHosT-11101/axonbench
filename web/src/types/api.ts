@@ -315,3 +315,19 @@ export interface CommunitySnapshot {
   age_brackets: AgeBracketStat[];
   recent_runs: CommunityRunFeedItem[];
 }
+
+export interface PublicAdConfig {
+  ads_enabled: boolean;
+  adsense_client: string | null;
+  slots: {
+    home: string | null;
+    result: string | null;
+    board: string | null;
+  };
+  direct_sponsor: {
+    name: string;
+    tagline: string;
+    url: string;
+  } | null;
+  contact_email: string;
+}

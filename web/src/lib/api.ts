@@ -8,6 +8,7 @@ import type {
   GameTelemetryResponse,
   GlobalLeaderboardEntry,
   ProfileResponse,
+  PublicAdConfig,
   StartChallengeResponse,
   SubmitRunResponse,
   UserRecord,
@@ -196,4 +197,8 @@ export async function fetchLeaderboard(game: string = 'overall'): Promise<Global
 export async function fetchProfile(username?: string): Promise<ProfileResponse> {
   const qs = username ? `?username=${encodeURIComponent(username)}` : '';
   return request<ProfileResponse>(`/api/profile${qs}`);
+}
+
+export async function fetchPublicConfig(): Promise<PublicAdConfig> {
+  return request<PublicAdConfig>('/api/config/public');
 }

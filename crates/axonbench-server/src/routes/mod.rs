@@ -42,6 +42,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     let api = Router::new()
         .route("/health", get(health::health_check))
         .route("/metrics", get(health::metrics))
+        .route("/config/public", get(health::public_config))
         .route("/auth/guest", post(auth::guest_session))
         .route("/auth/enter", post(auth::quick_enter))
         .route("/auth/register", post(auth::register))
@@ -62,6 +63,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
 
     Router::new()
         .nest("/api", api)
+        .route("/ads.txt", get(health::ads_txt))
+        .route("/robots.txt", get(health::robots_txt))
         .route("/ws/pulse", get(ws::pulse_ws))
         .fallback(static_handler)
         .with_state(state)

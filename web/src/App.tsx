@@ -9,6 +9,7 @@ import {
   fetchDaily,
   fetchGames,
   fetchProfile,
+  fetchPublicConfig,
   quickEnterPlayer,
 } from './lib/api';
 import { soundEngine } from './lib/audio';
@@ -19,12 +20,14 @@ import { DailyPage } from './pages/DailyPage';
 import { GameArenaPage } from './pages/GameArenaPage';
 import { HomePage } from './pages/HomePage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
+import { LegalPage } from './pages/LegalPage';
 import { ProfilePage } from './pages/ProfilePage';
 import type {
   CommunitySnapshot,
   DailyFetchResponse,
   GameCatalogItem,
   ProfileResponse,
+  PublicAdConfig,
   UserRecord,
 } from './types/api';
 
@@ -40,6 +43,7 @@ export function App() {
   const [daily, setDaily] = useState<DailyFetchResponse | null>(null);
   const [profileData, setProfileData] = useState<ProfileResponse | null>(null);
   const [community, setCommunity] = useState<CommunitySnapshot | null>(null);
+  const [publicConfig, setPublicConfig] = useState<PublicAdConfig | null>(null);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [authOpen, setAuthOpen] = useState(false);
   const [authTab, setAuthTab] = useState<'enter' | 'register' | 'login'>('enter');
@@ -61,14 +65,16 @@ export function App() {
 
   const loadAppData = useCallback(async () => {
     try {
-      const [gList, dResp, comm] = await Promise.all([
+      const [gList, dResp, comm, pubCfg] = await Promise.all([
         fetchGames(),
         fetchDaily(),
         fetchCommunity().catch(() => null),
+        fetchPublicConfig().catch(() => null),
       ]);
       setGames(gList);
       setDaily(dResp);
       if (comm) setCommunity(comm);
+      if (pubCfg) setPublicConfig(pubCfg);
     } catch {
       // handled gracefully
     } finally {
@@ -224,7 +230,13 @@ export function App() {
         ) : pathname === '/combine' ? (
           <CombinePage games={games} onRunRecorded={refreshAfterRun} onNavigate={navigate} />
         ) : pathname === '/leaderboard' ? (
-          <LeaderboardPage games={games} />
+          <LeaderboardPage games={games} publicConfig={publicConfig} onNavigate={navigate} />
+        ) : pathname === '/privacy' || pathname === '/terms' || pathname === '/advertise' ? (
+          <LegalPage
+            mode={pathname === '/privacy' ? 'privacy' : pathname === '/terms' ? 'terms' : 'advertise'}
+            config={publicConfig}
+            onNavigate={navigate}
+          />
         ) : pathname === '/profile' ? (
           <ProfilePage
             games={games}
@@ -237,6 +249,7 @@ export function App() {
             game={activeGame}
             allGames={games}
             user={user}
+            publicConfig={publicConfig}
             onNavigate={navigate}
             onRunRecorded={refreshAfterRun}
           />
@@ -247,6 +260,7 @@ export function App() {
             user={user}
             profile={profileData}
             community={community}
+            publicConfig={publicConfig}
             onQuickEnter={handleQuickEnter}
             onCommunityUpdated={setCommunity}
             onNavigate={navigate}
@@ -256,8 +270,23 @@ export function App() {
       </main>
 
       {!isFocusArena && (
-        <footer className="py-6 text-center text-[11px] font-mono-tabular text-[#FFF6E5]/45">
-          AxonBench · Rust + SQLite WAL · MIT Open Source
+        <footer className="py-7 border-t border-[#FFF6E5]/10 text-center text-[11px] font-mono-tabular text-[#FFF6E5]/55 space-y-2">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button onClick={() => navigate('/privacy')} className="hover:text-[#D9FF00] cursor-pointer">
+              Privacy Policy
+            </button>
+            <span>·</span>
+            <button onClick={() => navigate('/terms')} className="hover:text-[#D9FF00] cursor-pointer">
+              Terms
+            </button>
+            <span>·</span>
+            <button onClick={() => navigate('/advertise')} className="hover:text-[#D9FF00] cursor-pointer">
+              Advertise &amp; AdSense Setup
+            </button>
+          </div>
+          <div className="text-[#FFF6E5]/40">
+            AxonBench · Built with Rust + SQLite WAL
+          </div>
         </footer>
       )}
 

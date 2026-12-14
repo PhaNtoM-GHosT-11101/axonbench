@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Trophy } from 'lucide-react';
+import { AdSlot } from '../components/AdSlot';
 import { displayTitle } from '../games/registry';
 import { fetchLeaderboard } from '../lib/api';
 import { ageBracket, formatRawMetric, rankColor } from '../lib/scoring';
-import type { GameCatalogItem, GlobalLeaderboardEntry } from '../types/api';
+import type { GameCatalogItem, GlobalLeaderboardEntry, PublicAdConfig } from '../types/api';
 
 interface LeaderboardPageProps {
   games: GameCatalogItem[];
+  publicConfig: PublicAdConfig | null;
+  onNavigate: (path: string) => void;
 }
 
-export function LeaderboardPage({ games }: LeaderboardPageProps) {
+export function LeaderboardPage({ games, publicConfig, onNavigate }: LeaderboardPageProps) {
   const [selected, setSelected] = useState<string>('overall');
   const [bracketFilter, setBracketFilter] = useState<string>('ALL');
   const [rows, setRows] = useState<GlobalLeaderboardEntry[]>([]);
@@ -147,6 +150,8 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
           </div>
         )}
       </div>
+
+      <AdSlot placement="board" config={publicConfig} onNavigate={onNavigate} />
     </div>
   );
 }
