@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Heart } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Flame, Heart } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 import { VERBAL_WORDS } from './wordBank';
 import type { GameCompletion } from './ReactionTimeGame';
@@ -15,8 +15,12 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
   const [lives, setLives] = useState(3);
   const [currentWord, setCurrentWord] = useState('');
   const [seenSet, setSeenSet] = useState<Set<string>>(new Set());
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [flashResult, setFlashResult] = useState<'ok' | 'bad' | null>(null);
 
   const runStartRef = useRef<number>(0);
+  const pointerStartXRef = useRef<number>(0);
 
   const pickNextWord = useCallback((seen: Set<string>, prevWord: string) => {
     const canShowSeen = seen.size >= 2 && Math.random() < 0.44;
@@ -34,7 +38,7 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
   }, []);
 
   const startGame = async () => {
-    soundEngine.tick(720);
+    soundEngine.tick(760);
     await onBeginRun();
     runStartRef.current = performance.now();
     const fresh = new Set<string>();
@@ -43,10 +47,11 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
     setCurrentWord(first);
     setScore(0);
     setLives(3);
+    setDragX(0);
     setPhase('playing');
   };
 
-  const answer = useCallback(
+  const commitAnswer = useCallback(
     (choice: 'seen' | 'new') => {
       if (phase !== 'playing') return;
       const alreadySeen = seenSet.has(currentWord);
@@ -55,14 +60,18 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
       const nextSeen = new Set(seenSet);
       nextSeen.add(currentWord);
       setSeenSet(nextSeen);
+      setDragX(0);
 
       if (correct) {
         const nextScore = score + 1;
-        soundEngine.hit(nextScore);
+        soundEngine.swipe(choice === 'seen' ? 'left' : 'right');
+        setFlashResult('ok');
         setScore(nextScore);
         setCurrentWord(pickNextWord(nextSeen, currentWord));
+        window.setTimeout(() => setFlashResult(null), 180);
       } else {
         soundEngine.error();
+        setFlashResult('bad');
         const nextLives = lives - 1;
         setLives(nextLives);
         if (nextLives <= 0) {
@@ -74,6 +83,7 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
           });
         } else {
           setCurrentWord(pickNextWord(nextSeen, currentWord));
+          window.setTimeout(() => setFlashResult(null), 260);
         }
       }
     },
@@ -85,75 +95,132 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 's' || e.key === 'S' || e.key === 'ArrowLeft') {
         e.preventDefault();
-        answer('seen');
+        commitAnswer('seen');
       } else if (e.key === 'n' || e.key === 'N' || e.key === 'ArrowRight') {
         e.preventDefault();
-        answer('new');
+        commitAnswer('new');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, answer]);
+  }, [phase, commitAnswer]);
+
+  const seenOpacity = Math.min(1, Math.max(0, -dragX / 75));
+  const newOpacity = Math.min(1, Math.max(0, dragX / 75));
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-        <span>
-          Score: <span className="font-mono-tabular text-cyan-300 font-bold text-sm">{score}</span>
-          <span className="ml-2 text-slate-500">({seenSet.size} words tracked)</span>
-        </span>
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between text-xs px-1">
+        <div className="flex items-center gap-3">
+          <span className="text-zinc-400">
+            Streak: <span className="font-mono-tabular text-amber-300 font-bold text-sm">{score}</span>
+          </span>
+          {score >= 10 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 font-bold">
+              <Flame className="w-3 h-3" /> HOT
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
           {Array.from({ length: 3 }).map((_, i) => (
             <Heart
               key={i}
-              className={`w-4 h-4 ${i < lives ? 'text-rose-400 fill-rose-400' : 'text-slate-700'}`}
+              className={`w-4 h-4 ${i < lives ? 'text-rose-400 fill-rose-400' : 'text-zinc-700'}`}
             />
           ))}
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#0B101D] p-6 sm:p-10 min-h-[380px] flex flex-col items-center justify-center">
+      <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center overflow-hidden">
         {phase === 'idle' ? (
-          <div className="text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+          <div className="text-center space-y-4">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-amber-300">
               <BookOpen className="w-8 h-8" />
             </div>
-            <h3 className="font-display font-bold text-2xl text-white">Lexicon Pulse</h3>
-            <p className="text-sm text-slate-300 max-w-md">
-              Decide rapidly whether each word has appeared before in this session. Keys:{' '}
-              <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular text-xs">S</kbd> Seen /{' '}
-              <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular text-xs">N</kbd> New.
-            </p>
+            <div>
+              <h3 className="font-display font-extrabold text-3xl text-white">Lexicon Swipe Deck</h3>
+              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
+                Drag cards <span className="text-violet-300 font-semibold">← SEEN</span> or{' '}
+                <span className="text-amber-300 font-semibold">NEW →</span>, or flick using{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular text-xs">S</kbd> /{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular text-xs">N</kbd>.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 font-bold text-sm cursor-pointer"
+              className="px-7 py-3 rounded-xl bg-amber-400 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/25 cursor-pointer hover:brightness-105 transition"
             >
-              Start Verbal Test
+              Deal Word Deck
             </button>
           </div>
         ) : (
-          <div className="text-center space-y-8 w-full max-w-md">
-            <div className="py-6 px-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
-              <div className="text-4xl sm:text-5xl font-display font-bold text-white tracking-tight">
-                {currentWord}
+          <div className="w-full max-w-md space-y-7 flex flex-col items-center">
+            {/* Stacked Cards Visual */}
+            <div className="relative w-full h-48 flex items-center justify-center">
+              <div className="absolute w-[90%] h-40 rounded-3xl bg-white/[0.025] border border-white/[0.06] translate-y-3 scale-95" />
+              <div
+                onPointerDown={(e) => {
+                  setDragging(true);
+                  pointerStartXRef.current = e.clientX;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  if (!dragging) return;
+                  setDragX(e.clientX - pointerStartXRef.current);
+                }}
+                onPointerUp={() => {
+                  if (!dragging) return;
+                  setDragging(false);
+                  if (dragX < -65) commitAnswer('seen');
+                  else if (dragX > 65) commitAnswer('new');
+                  else setDragX(0);
+                }}
+                style={{
+                  transform: `translateX(${dragX}px) rotate(${dragX * 0.06}deg)`,
+                  transition: dragging ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+                className={`relative w-full h-44 rounded-3xl border-2 flex items-center justify-center select-none cursor-grab active:cursor-grabbing touch-none ${
+                  flashResult === 'bad'
+                    ? 'bg-rose-500/15 border-rose-400 animate-shake'
+                    : flashResult === 'ok'
+                    ? 'bg-emerald-500/10 border-emerald-400/50'
+                    : 'bg-[#161925] border-white/15 shadow-2xl'
+                }`}
+              >
+                <span
+                  style={{ opacity: seenOpacity }}
+                  className="absolute top-4 left-4 px-2.5 py-1 rounded-lg border-2 border-violet-400 text-violet-300 font-display font-extrabold text-xs tracking-widest -rotate-12"
+                >
+                  SEEN
+                </span>
+                <span
+                  style={{ opacity: newOpacity }}
+                  className="absolute top-4 right-4 px-2.5 py-1 rounded-lg border-2 border-amber-400 text-amber-300 font-display font-extrabold text-xs tracking-widest rotate-12"
+                >
+                  NEW
+                </span>
+
+                <div className="text-4xl sm:text-5xl font-display font-extrabold text-white tracking-tight">
+                  {currentWord}
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 w-full">
               <button
                 type="button"
-                onClick={() => answer('seen')}
-                className="py-3.5 rounded-xl bg-violet-500/20 border border-violet-400/40 hover:bg-violet-500/30 text-violet-200 font-bold text-base cursor-pointer transition"
+                onClick={() => commitAnswer('seen')}
+                className="py-3.5 rounded-2xl bg-violet-500/15 border border-violet-400/40 hover:bg-violet-500/25 text-violet-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
               >
-                SEEN <span className="text-xs opacity-60 ml-1">[S]</span>
+                <ArrowLeft className="w-4 h-4" /> SEEN <span className="text-xs opacity-60">[S]</span>
               </button>
               <button
                 type="button"
-                onClick={() => answer('new')}
-                className="py-3.5 rounded-xl bg-cyan-500/20 border border-cyan-400/40 hover:bg-cyan-500/30 text-cyan-200 font-bold text-base cursor-pointer transition"
+                onClick={() => commitAnswer('new')}
+                className="py-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 hover:bg-amber-500/25 text-amber-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
               >
-                NEW <span className="text-xs opacity-60 ml-1">[N]</span>
+                NEW <span className="text-xs opacity-60">[N]</span> <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>

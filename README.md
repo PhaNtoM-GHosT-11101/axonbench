@@ -10,8 +10,9 @@ AxonBench unifies raw cognitive & motor hardware benchmarks (inspired by *Human 
 
 Traditional cognitive test sites feel clinical and static; modern daily puzzles feel fun and viral, yet lack scientific depth and persistent performance telemetry. **AxonBench** fuses both worlds into a cohesive human calibration loop:
 
-1. **Daily Calibration Gauntlet (Global UTC Seeded)**: Every UTC day (`YYYY-MM-DD`) generates a deterministic 5-round perceptual gauntlet (*Count, Track, Angle, Tempo, Split*). Every player worldwide receives the exact same challenge geometry, graded authoritatively server-side (`0–100` precision index, `S+ / S / A / B / C / D` rank, daily streaks, and spoiler-free emoji scorecard sharing).
-2. **13-Discipline Benchmark Arena (Unlimited Ranked Play)**: Test raw human reflex, spatial memory, working memory, typing flow, and sensory intuition anytime—graded against population distribution bell curves computed in microseconds.
+1. **Daily Calibration Gauntlet (`/daily`)**: Every UTC day (`YYYY-MM-DD`) generates a deterministic 5-round perceptual gauntlet (*Dot Count, Ball Track, Angle Match, Beat Tempo, Line Split*). Every player worldwide receives the exact same challenge geometry, with animated ground-truth reveals, authoritative server grading (`0–100` precision index, `S+ / S / A / B / C / D` rank), daily streaks, and spoiler-free emoji scorecard sharing.
+2. **3-Minute Cognitive Brain Sprint (`/combine`)**: Chain 5 core Human Benchmark disciplines (*Reaction Time → Aim Trainer → Chimp Test → Number Memory → Typing Speed*) into one seamless gauntlet producing a unified Cognitive Tier & Radar Report.
+3. **13-Discipline Freeplay Arcade (`/` & `/play/:slug`)**: Launch any reflex, memory, motor, typing, or sensory test directly—graded against population distribution bell curves computed in microseconds.
 3. **Unified Neuro-Index (0–1000) & 5-Axis Cognitive Radar**: Combines personal bests across five pillars (*Reflex, Precision, Memory, Perception, Flow*) into an evolving radar profile and progression tier (*Initiate → Operative → Tactician → Prodigy → Savant → Apex*).
 4. **Zero-Friction Guest Play + Seamless Account Claim**: First-time visitors play immediately with persistent guest tokens, then claim a permanent username handle (Argon2id secured) at any time without losing a single historical run or daily streak.
 

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Keyboard } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Keyboard, RotateCw } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 import { TYPING_PASSAGES } from './wordBank';
 import type { GameCompletion } from './ReactionTimeGame';
@@ -10,43 +10,70 @@ interface Props {
 }
 
 export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
-  const [phase, setPhase] = useState<'idle' | 'ready' | 'typing'>('idle');
-  const [passage, setPassage] = useState('');
+  const [passage, setPassage] = useState(
+    () => TYPING_PASSAGES[Math.floor(Math.random() * TYPING_PASSAGES.length)]
+  );
   const [typed, setTyped] = useState('');
   const [errors, setErrors] = useState(0);
   const [liveWpm, setLiveWpm] = useState(0);
+  const [wpmHistory, setWpmHistory] = useState<number[]>([]);
+  const [focused, setFocused] = useState(true);
+  const [caretPos, setCaretPos] = useState({ left: 0, top: 0 });
 
   const startMsRef = useRef<number | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const initPassage = async () => {
-    soundEngine.tick(720);
-    await onBeginRun();
-    const p = TYPING_PASSAGES[Math.floor(Math.random() * TYPING_PASSAGES.length)];
-    setPassage(p);
-    setTyped('');
-    setErrors(0);
-    setLiveWpm(0);
-    startMsRef.current = null;
-    setPhase('ready');
-    window.setTimeout(() => inputRef.current?.focus(), 40);
-  };
+  const challengeStartedRef = useRef(false);
+  const hiddenInputRef = useRef<HTMLInputElement>(null);
+  const textBoxRef = useRef<HTMLDivElement>(null);
+  const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
-    if (phase !== 'typing' || !startMsRef.current) return;
+    hiddenInputRef.current?.focus();
+  }, [passage]);
+
+  // Gliding caret measurement
+  useLayoutEffect(() => {
+    const idx = Math.min(typed.length, passage.length - 1);
+    const span = charRefs.current[idx];
+    if (span) {
+      setCaretPos({
+        left: typed.length >= passage.length ? span.offsetLeft + span.offsetWidth : span.offsetLeft,
+        top: span.offsetTop + 3,
+      });
+    }
+  }, [typed, passage]);
+
+  useEffect(() => {
+    if (!startMsRef.current) return;
     const id = window.setInterval(() => {
       if (!startMsRef.current) return;
       const mins = Math.max((performance.now() - startMsRef.current) / 60000, 0.01);
-      setLiveWpm(Math.round(typed.length / 5 / mins));
-    }, 250);
+      const wpm = Math.round(typed.length / 5 / mins);
+      setLiveWpm(wpm);
+      setWpmHistory((prev) => [...prev.slice(-24), wpm]);
+    }, 350);
     return () => window.clearInterval(id);
-  }, [phase, typed.length]);
+  }, [typed.length]);
 
-  const handleChange = (val: string) => {
-    if (phase === 'idle') return;
+  const loadNewPassage = () => {
+    soundEngine.tick(720);
+    const next = TYPING_PASSAGES[Math.floor(Math.random() * TYPING_PASSAGES.length)];
+    setPassage(next);
+    setTyped('');
+    setErrors(0);
+    setLiveWpm(0);
+    setWpmHistory([]);
+    startMsRef.current = null;
+    challengeStartedRef.current = false;
+    hiddenInputRef.current?.focus();
+  };
+
+  const handleTyping = (val: string) => {
     if (startMsRef.current === null && val.length > 0) {
       startMsRef.current = performance.now();
-      setPhase('typing');
+      if (!challengeStartedRef.current) {
+        challengeStartedRef.current = true;
+        void onBeginRun();
+      }
     }
 
     if (val.length > typed.length) {
@@ -55,7 +82,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
         soundEngine.error();
         setErrors((e) => e + 1);
       } else {
-        soundEngine.tick(620 + (idx % 6) * 20, 0.035, 0.025);
+        soundEngine.mechKey(idx);
       }
     }
 
@@ -84,77 +111,114 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
     }
   };
 
+  const liveAcc =
+    typed.length === 0
+      ? 100
+      : Math.max(0, Math.round(((typed.length - errors) / typed.length) * 100));
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-        <span>
-          Live Velocity: <span className="font-mono-tabular text-cyan-300 font-bold text-sm">{liveWpm} WPM</span>
-        </span>
-        <span>
-          Progress:{' '}
-          <span className="font-mono-tabular text-slate-200">
-            {typed.length}/{passage.length || 0}
-          </span>
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-5 text-xs">
+          <div>
+            <span className="text-zinc-500">WPM </span>
+            <span className="font-mono-tabular font-extrabold text-amber-300 text-lg">{liveWpm}</span>
+          </div>
+          <div>
+            <span className="text-zinc-500">ACC </span>
+            <span className="font-mono-tabular font-bold text-emerald-300 text-sm">{liveAcc}%</span>
+          </div>
+          {wpmHistory.length >= 2 && (
+            <svg width="90" height="22" className="overflow-visible hidden sm:block">
+              <polyline
+                fill="none"
+                stroke="#FFB020"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={wpmHistory
+                  .map((v, i) => {
+                    const x = (i / Math.max(wpmHistory.length - 1, 1)) * 90;
+                    const max = Math.max(...wpmHistory, 80);
+                    const y = 20 - (v / max) * 18;
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                  })
+                  .join(' ')}
+              />
+            </svg>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={loadNewPassage}
+          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.07] cursor-pointer"
+        >
+          <RotateCw className="w-3.5 h-3.5" /> New Passage
+        </button>
       </div>
 
       <div
-        onClick={() => inputRef.current?.focus()}
-        className="rounded-2xl border border-white/10 bg-[#0B101D] p-6 sm:p-8 min-h-[380px] flex flex-col justify-center cursor-text"
+        onClick={() => hiddenInputRef.current?.focus()}
+        className="relative rounded-3xl arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
       >
-        {phase === 'idle' ? (
-          <div className="text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
-              <Keyboard className="w-8 h-8" />
-            </div>
-            <h3 className="font-display font-bold text-2xl text-white">Velocity Keys</h3>
-            <p className="text-sm text-slate-300 max-w-md mx-auto">
-              Type the passage below as fast and cleanly as possible. Timer starts on your very first keystroke.
-            </p>
-            <button
-              type="button"
-              onClick={() => void initPassage()}
-              className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-bold text-sm cursor-pointer"
-            >
-              Load Typing Passage
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-5 max-w-3xl mx-auto w-full">
-            <div className="text-lg sm:text-xl leading-relaxed font-mono-tabular select-none p-5 rounded-xl bg-black/40 border border-white/[0.06]">
-              {passage.split('').map((ch, idx) => {
-                const isTyped = idx < typed.length;
-                const isCurrent = idx === typed.length;
-                const isOk = isTyped && typed[idx] === ch;
-                return (
-                  <span
-                    key={idx}
-                    className={
-                      isCurrent
-                        ? 'bg-cyan-400/30 text-white border-b-2 border-cyan-300'
-                        : isTyped
-                        ? isOk
-                          ? 'text-emerald-300'
-                          : 'text-rose-400 bg-rose-500/20 underline'
-                        : 'text-slate-500'
-                    }
-                  >
-                    {ch}
-                  </span>
-                );
-              })}
-            </div>
+        <input
+          ref={hiddenInputRef}
+          type="text"
+          value={typed}
+          onChange={(e) => handleTyping(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          aria-label="Typing input"
+          className="opacity-0 absolute inset-0 w-full h-full cursor-text"
+        />
 
-            <input
-              ref={inputRef}
-              type="text"
-              value={typed}
-              onChange={(e) => handleChange(e.target.value)}
-              placeholder="Start typing here..."
-              className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-cyan-400/30 text-sm font-mono-tabular text-white focus:outline-none focus:border-cyan-300"
+        <div
+          ref={textBoxRef}
+          className="relative font-mono-tabular text-xl sm:text-2xl leading-[1.85] tracking-tight select-none max-w-3xl mx-auto"
+        >
+          {/* Smooth gliding caret */}
+          {focused && (
+            <span
+              style={{
+                transform: `translate3d(${caretPos.left}px, ${caretPos.top}px, 0)`,
+                transition: 'transform 55ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+              className="pointer-events-none absolute top-0 left-0 w-[2.5px] h-[1.45em] rounded-full bg-amber-300 shadow-[0_0_12px_#FFB020]"
             />
-          </div>
-        )}
+          )}
+
+          {passage.split('').map((ch, idx) => {
+            const isTyped = idx < typed.length;
+            const ok = isTyped && typed[idx] === ch;
+            return (
+              <span
+                key={idx}
+                ref={(el) => {
+                  charRefs.current[idx] = el;
+                }}
+                className={
+                  isTyped
+                    ? ok
+                      ? 'text-zinc-100'
+                      : 'text-rose-400 bg-rose-500/20 rounded-xs'
+                    : 'text-zinc-600'
+                }
+              >
+                {ch}
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 flex items-center justify-center gap-2 text-xs text-zinc-500 pointer-events-none">
+          <Keyboard className="w-3.5 h-3.5 text-amber-400/70" />
+          {typed.length === 0
+            ? focused
+              ? 'Just start typing — timer triggers on your first keystroke'
+              : 'Click text area to focus keyboard'
+            : `${typed.length} / ${passage.length} characters`}
+        </div>
       </div>
     </div>
   );

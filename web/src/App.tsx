@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { Navbar } from './components/Navbar';
-import { PulseTicker } from './components/PulseTicker';
 import { ensureGuestSession, fetchDaily, fetchGames, fetchProfile } from './lib/api';
 import { soundEngine } from './lib/audio';
+import { CombinePage } from './pages/CombinePage';
 import { DailyPage } from './pages/DailyPage';
 import { GameArenaPage } from './pages/GameArenaPage';
 import { HomePage } from './pages/HomePage';
@@ -26,9 +26,8 @@ export function App() {
   const [neuroProfile, setNeuroProfile] = useState<NeuroProfile | null>(null);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [authOpen, setAuthOpen] = useState(false);
-  const [pulseEvents, setPulseEvents] = useState<PulseEvent[]>([]);
+  const [latestPulse, setLatestPulse] = useState<PulseEvent | null>(null);
   const [activeUsers, setActiveUsers] = useState(1);
-  const [totalRuns, setTotalRuns] = useState(0);
   const [profileRefreshTick, setProfileRefreshTick] = useState(0);
 
   const navigate = useCallback((nextPath: string) => {
@@ -50,7 +49,6 @@ export function App() {
       const [gList, dResp] = await Promise.all([fetchGames(), fetchDaily()]);
       setGames(gList);
       setDaily(dResp);
-      setTotalRuns(gList.reduce((sum, item) => sum + item.global_runs, 0));
     } catch {
       // handled gracefully
     } finally {
@@ -60,21 +58,16 @@ export function App() {
       const prof = await fetchProfile();
       setNeuroProfile(prof.neuro_profile);
     } catch {
-      // guest with zero runs or uninitialized
+      // guest with no runs yet
     }
   }, []);
 
   useEffect(() => {
     void ensureGuestSession()
-      .then((res) => {
-        setUser(res.user);
-      })
-      .finally(() => {
-        void loadAppData();
-      });
+      .then((res) => setUser(res.user))
+      .finally(() => void loadAppData());
   }, [loadAppData]);
 
-  // Live WebSocket Global Pulse connection
   useEffect(() => {
     let ws: WebSocket | null = null;
     let closed = false;
@@ -89,19 +82,15 @@ export function App() {
           const msg = JSON.parse(ev.data);
           if (msg.type === 'stats') {
             setActiveUsers(msg.active_users);
-            setTotalRuns(msg.total_runs);
           } else if (msg.type === 'pulse') {
-            setPulseEvents((prev) => [msg as PulseEvent, ...prev].slice(0, 10));
-            setTotalRuns((n) => n + 1);
+            setLatestPulse(msg as PulseEvent);
           }
         } catch {
-          // ignore malformed packet
+          // ignore
         }
       };
       ws.onclose = () => {
-        if (!closed) {
-          retryTimer = window.setTimeout(connect, 3500);
-        }
+        if (!closed) retryTimer = window.setTimeout(connect, 3500);
       };
     };
 
@@ -128,7 +117,7 @@ export function App() {
   const activeGame = activeGameSlug ? games.find((g) => g.slug === activeGameSlug) : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-neural-grid">
+    <div className="min-h-screen flex flex-col axon-bg">
       <Navbar
         currentPath={path}
         onNavigate={navigate}
@@ -136,17 +125,18 @@ export function App() {
         muted={muted}
         onToggleMute={toggleMute}
         onOpenAuth={() => setAuthOpen(true)}
+        activeUsers={activeUsers}
       />
 
-      <PulseTicker events={pulseEvents} activeUsers={activeUsers} totalRuns={totalRuns} />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         {booting && games.length === 0 ? (
-          <div className="glass-panel rounded-2xl p-12 text-center text-slate-400 text-sm">
-            Initializing neural benchmark telemetry...
+          <div className="surface-card rounded-3xl p-12 text-center text-zinc-400 text-sm">
+            Preparing arena...
           </div>
         ) : path === '/daily' ? (
           <DailyPage daily={daily} onRefreshDaily={refreshAfterRun} />
+        ) : path === '/combine' ? (
+          <CombinePage games={games} onRunRecorded={refreshAfterRun} onNavigate={navigate} />
         ) : path === '/leaderboard' ? (
           <LeaderboardPage games={games} />
         ) : path === '/profile' ? (
@@ -159,6 +149,7 @@ export function App() {
         ) : activeGame ? (
           <GameArenaPage
             game={activeGame}
+            allGames={games}
             onNavigate={navigate}
             onRunRecorded={refreshAfterRun}
           />
@@ -172,8 +163,15 @@ export function App() {
         )}
       </main>
 
-      <footer className="border-t border-white/[0.06] py-6 text-center text-xs text-slate-500">
-        AxonBench • Rust Axum + SQLite WAL + React 19 Telemetry Engine • Open Source MIT
+      <footer className="border-t border-white/[0.05] py-5 px-4 text-center text-xs text-zinc-500">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <span>AxonBench • Rust Axum + SQLite WAL + Canvas/WebAudio</span>
+          {latestPulse && (
+            <span className="font-mono-tabular text-zinc-400 truncate max-w-md">
+              Live: <span className="text-cyan-300">{latestPulse.player}</span> — {latestPulse.game_name} ({latestPulse.headline})
+            </span>
+          )}
+        </div>
       </footer>
 
       <AuthModal

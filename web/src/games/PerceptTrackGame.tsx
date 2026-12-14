@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigation } from 'lucide-react';
+import { ArrowRight, Navigation } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
+import { FxLayer, prepareCanvas } from '../lib/fx';
 import { scorePerceptTrack, simulateTrackTrajectory } from '../lib/scoring';
 import type { GameCompletion } from './ReactionTimeGame';
 
@@ -19,6 +20,7 @@ interface Props {
   onDailyAnswer?: (guessImpactY: number) => void;
   onBeginRun?: () => Promise<void>;
   onComplete?: (res: GameCompletion) => void;
+  dailyFinalStep?: boolean;
 }
 
 function generateTrackSpec(): TrackSpec {
@@ -33,7 +35,13 @@ function generateTrackSpec(): TrackSpec {
   };
 }
 
-export function PerceptTrackGame({ dailySpec, onDailyAnswer, onBeginRun, onComplete }: Props) {
+export function PerceptTrackGame({
+  dailySpec,
+  onDailyAnswer,
+  onBeginRun,
+  onComplete,
+  dailyFinalStep,
+}: Props) {
   const isDaily = Boolean(dailySpec);
   const [phase, setPhase] = useState<'idle' | 'flying' | 'aiming' | 'reveal'>(
     isDaily ? 'flying' : 'idle'
@@ -43,6 +51,7 @@ export function PerceptTrackGame({ dailySpec, onDailyAnswer, onBeginRun, onCompl
   const [score, setScore] = useState<number | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fxRef = useRef(new FxLayer());
   const runStartRef = useRef<number>(performance.now());
   const rafRef = useRef<number | null>(null);
 
@@ -51,6 +60,9 @@ export function PerceptTrackGame({ dailySpec, onDailyAnswer, onBeginRun, onCompl
   useEffect(() => {
     if (dailySpec) {
       setSpec(dailySpec);
+      setGuessY(0.5);
+      setScore(null);
+      fxRef.current = new FxLayer();
       setPhase('flying');
       runStartRef.current = performance.now();
     }
@@ -60,19 +72,40 @@ export function PerceptTrackGame({ dailySpec, onDailyAnswer, onBeginRun, onCompl
     if (phase === 'idle') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const w = 660;
+    const h = 270;
 
-    const w = canvas.width;
-    const h = canvas.height;
-    let stepIdx = 0;
+    let stepIdx = phase === 'reveal' ? 0 : 0;
+    // Start ghost replay right from occlusion boundary during reveal!
+    if (phase === 'reveal') {
+      const occIdx = sim.points.findIndex((p) => p.x >= spec.occlusion_x);
+      stepIdx = occIdx >= 0 ? occIdx : 0;
+    }
 
-    const drawScene = (currentIdx: number, showTruth: boolean) => {
+    let lastNow = performance.now();
+    let wallBouncedLast = false;
+
+    const render = (now: number) => {
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      const ctx = prepareCanvas(canvas, w, h);
+      if (!ctx) return;
+
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle top/bottom bounce bounds
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      // Subtle arena grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
       ctx.lineWidth = 1;
+      for (let gx = 40; gx < w; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+
+      // Top & bottom elastic rails
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(0, 0.08 * h);
       ctx.lineTo(w, 0.08 * h);
@@ -80,106 +113,138 @@ export function PerceptTrackGame({ dailySpec, onDailyAnswer, onBeginRun, onCompl
       ctx.lineTo(w, 0.92 * h);
       ctx.stroke();
 
-      // Target impact wall line
+      // Right target wall
       const wallX = 0.94 * w;
-      ctx.strokeStyle = 'rgba(0,240,255,0.45)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0, 229, 155, 0.5)';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(wallX, 0.08 * h);
       ctx.lineTo(wallX, 0.92 * h);
       ctx.stroke();
 
-      // Visible trail before occlusion
-      const occX = spec.occlusion_x * w;
-      ctx.strokeStyle = 'rgba(0,240,255,0.45)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      const limit = showTruth ? sim.points.length - 1 : currentIdx;
-      for (let i = 0; i <= limit && i < sim.points.length; i++) {
-        const pt = sim.points[i];
-        if (!showTruth && pt.x > spec.occlusion_x) break;
-        const px = pt.x * w;
-        const py = pt.y * h;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-
-      // Occlusion curtain
-      if (!showTruth) {
-        ctx.fillStyle = 'rgba(7, 10, 18, 0.93)';
-        ctx.fillRect(occX, 0, wallX - occX - 2, h);
-        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(occX, 0);
-        ctx.lineTo(occX, h);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      // Flying projectile if before occlusion
-      if (phase === 'flying' && currentIdx < sim.points.length) {
-        const pt = sim.points[currentIdx];
-        if (pt.x <= spec.occlusion_x) {
-          ctx.fillStyle = '#00F0FF';
-          ctx.shadowColor = '#00F0FF';
-          ctx.shadowBlur = 14;
-          ctx.beginPath();
-          ctx.arc(pt.x * w, pt.y * h, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.shadowBlur = 0;
+      // Step animation index
+      if (phase === 'flying') {
+        stepIdx += 2;
+      } else if (phase === 'reveal' && stepIdx < sim.points.length - 1) {
+        stepIdx = Math.min(sim.points.length - 1, stepIdx + 2);
+        if (stepIdx === sim.points.length - 1) {
+          fxRef.current.burst(wallX, sim.impactY * h, '#00E59B', 18, 220);
+          fxRef.current.ring(wallX, sim.impactY * h, '#00E59B', 44);
         }
       }
 
-      // User prediction crosshair on wall
-      if (phase === 'aiming' || showTruth) {
-        ctx.fillStyle = '#FBBF24';
+      // Comet glowing path
+      const occX = spec.occlusion_x * w;
+      const maxDrawIdx =
+        phase === 'aiming'
+          ? sim.points.length - 1
+          : Math.min(stepIdx, sim.points.length - 1);
+
+      ctx.save();
+      ctx.strokeStyle = phase === 'reveal' ? '#00E59B' : '#06E5FF';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= maxDrawIdx; i++) {
+        const pt = sim.points[i];
+        if (phase !== 'reveal' && pt.x > spec.occlusion_x) break;
+        if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
+        else ctx.lineTo(pt.x * w, pt.y * h);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Bounce spark detection during flight
+      if (phase === 'flying' && maxDrawIdx > 1 && maxDrawIdx < sim.points.length) {
+        const p = sim.points[maxDrawIdx];
+        if ((p.y <= 0.095 || p.y >= 0.905) && !wallBouncedLast && p.x <= spec.occlusion_x) {
+          wallBouncedLast = true;
+          soundEngine.wallBounce();
+          fxRef.current.burst(p.x * w, p.y * h, '#06E5FF', 10, 140);
+        } else if (p.y > 0.12 && p.y < 0.88) {
+          wallBouncedLast = false;
+        }
+      }
+
+      // Occlusion blackout panel (faded translucent in reveal so player sees inside!)
+      ctx.fillStyle = phase === 'reveal' ? 'rgba(10, 14, 24, 0.45)' : 'rgba(8, 10, 17, 0.94)';
+      ctx.fillRect(occX, 0, wallX - occX - 2, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(occX, 0);
+      ctx.lineTo(occX, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Active Comet Head
+      const head = sim.points[maxDrawIdx];
+      if (
+        head &&
+        ((phase === 'flying' && head.x <= spec.occlusion_x) ||
+          (phase === 'reveal' && maxDrawIdx < sim.points.length - 1))
+      ) {
+        const hx = head.x * w;
+        const hy = head.y * h;
+        const grad = ctx.createRadialGradient(hx, hy, 1, hx, hy, 15);
+        grad.addColorStop(0, '#FFFFFF');
+        grad.addColorStop(0.4, phase === 'reveal' ? '#00E59B' : '#06E5FF');
+        grad.addColorStop(1, 'rgba(6, 229, 255, 0)');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(wallX, guessY * h, 7, 0, Math.PI * 2);
+        ctx.arc(hx, hy, 15, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Ground truth impact marker
-      if (showTruth) {
-        ctx.fillStyle = '#10F48B';
+      // User Reticle Marker
+      if (phase === 'aiming' || phase === 'reveal') {
+        ctx.fillStyle = '#FFB020';
+        ctx.beginPath();
+        ctx.arc(wallX, guessY * h, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // True impact marker once ghost arrives
+      if (phase === 'reveal' && maxDrawIdx >= sim.points.length - 1) {
+        ctx.fillStyle = '#00E59B';
         ctx.beginPath();
         ctx.arc(wallX, sim.impactY * h, 8, 0, Math.PI * 2);
         ctx.fill();
       }
-    };
 
-    if (phase === 'flying') {
-      const animate = () => {
-        stepIdx += 2;
-        const current = sim.points[Math.min(stepIdx, sim.points.length - 1)];
-        drawScene(stepIdx, false);
-        if (current && current.x < spec.occlusion_x && stepIdx < sim.points.length - 1) {
-          rafRef.current = requestAnimationFrame(animate);
+      fxRef.current.stepAndDraw(ctx, dt);
+
+      if (phase === 'flying') {
+        if (head && head.x < spec.occlusion_x && stepIdx < sim.points.length - 1) {
+          rafRef.current = requestAnimationFrame(render);
         } else {
           setPhase('aiming');
         }
-      };
-      rafRef.current = requestAnimationFrame(animate);
-      return () => {
-        if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      };
-    } else {
-      drawScene(sim.points.length - 1, phase === 'reveal');
-    }
+      } else if (phase === 'reveal' && (stepIdx < sim.points.length - 1 || !fxRef.current.isEmpty())) {
+        rafRef.current = requestAnimationFrame(render);
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(render);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, [phase, spec, guessY, sim]);
 
   const startStandalone = async () => {
-    soundEngine.tick(720);
+    soundEngine.tick(760);
     if (onBeginRun) await onBeginRun();
     runStartRef.current = performance.now();
+    fxRef.current = new FxLayer();
     setSpec(generateTrackSpec());
     setGuessY(0.5);
     setScore(null);
     setPhase('flying');
   };
 
-  const handleCanvasMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const handleAimPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (phase !== 'aiming') return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ny = (e.clientY - rect.top) / rect.height;
@@ -191,86 +256,108 @@ export function PerceptTrackGame({ dailySpec, onDailyAnswer, onBeginRun, onCompl
     const pts = scorePerceptTrack(guessY, sim.impactY);
     setScore(pts);
     soundEngine.fanfare(pts >= 85);
-
-    if (isDaily && onDailyAnswer) {
-      onDailyAnswer(guessY);
-      return;
-    }
-
     setPhase('reveal');
-    const durationMs = Math.max(1600, Math.round(performance.now() - runStartRef.current));
-    window.setTimeout(() => {
-      onComplete?.({
-        rawValue: pts,
-        durationMs,
-        metadata: { guess_y: guessY, actual_y: sim.impactY },
-      });
-    }, 1500);
+
+    if (!isDaily) {
+      const durationMs = Math.max(1600, Math.round(performance.now() - runStartRef.current));
+      window.setTimeout(() => {
+        onComplete?.({
+          rawValue: pts,
+          durationMs,
+          metadata: { guess_y: guessY, actual_y: sim.impactY },
+        });
+      }, 1750);
+    }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-white/10 bg-[#0B101D] p-5 sm:p-7 min-h-[380px] flex flex-col justify-between">
-        {phase === 'idle' ? (
-          <div className="my-auto text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
-              <Navigation className="w-8 h-8" />
-            </div>
-            <h3 className="font-display font-bold text-2xl text-white">Ghost Trajectory</h3>
-            <p className="text-sm text-slate-300 max-w-md mx-auto">
-              Track the projectile as it enters the occlusion blackout zone, then mark where it strikes the right wall.
-            </p>
-            <button
-              type="button"
-              onClick={() => void startStandalone()}
-              className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
-            >
-              Launch Projectile
-            </button>
+    <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-between">
+      {phase === 'idle' ? (
+        <div className="my-auto text-center space-y-4">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
+            <Navigation className="w-8 h-8" />
           </div>
-        ) : (
-          <>
-            <canvas
-              ref={canvasRef}
-              width={640}
-              height={280}
-              onPointerDown={handleCanvasMove}
-              onPointerMove={(e) => e.buttons === 1 && handleCanvasMove(e)}
-              className="w-full h-[265px] rounded-xl bg-black/50 border border-white/[0.06] cursor-crosshair touch-none"
-            />
+          <div>
+            <h3 className="font-display font-extrabold text-3xl text-white">Ghost Trajectory</h3>
+            <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
+              Track the comet until it vanishes behind the blackout curtain, then predict where it hits the wall.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void startStandalone()}
+            className="px-7 py-3 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-500/25 cursor-pointer hover:brightness-105"
+          >
+            Launch Comet
+          </button>
+        </div>
+      ) : (
+        <>
+          <canvas
+            ref={canvasRef}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              handleAimPointer(e);
+            }}
+            onPointerMove={(e) => e.buttons === 1 && handleAimPointer(e)}
+            style={{ width: '100%', height: '270px' }}
+            className="rounded-2xl bg-black/50 border border-white/[0.06] cursor-crosshair touch-none"
+          />
 
-            {phase === 'flying' && (
-              <div className="pt-4 text-center text-sm text-cyan-300 font-medium">
-                Observing launch vector...
+          {phase === 'flying' && (
+            <div className="pt-4 text-center text-xs uppercase tracking-[0.2em] text-cyan-300 font-semibold">
+              Tracking Launch Vector...
+            </div>
+          )}
+
+          {phase === 'aiming' && (
+            <div className="pt-4 space-y-3">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Click or drag canvas vertically to position amber reticle</span>
+                <span className="font-mono-tabular text-amber-300 font-bold">
+                  {(guessY * 100).toFixed(1)}%
+                </span>
               </div>
-            )}
+              <button
+                type="button"
+                onClick={lockPrediction}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-zinc-950 font-bold text-sm cursor-pointer hover:brightness-105"
+              >
+                Fire Prediction Lock
+              </button>
+            </div>
+          )}
 
-            {phase === 'aiming' && (
-              <div className="pt-4 space-y-3">
-                <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span>Click or drag canvas vertically to position yellow marker</span>
-                  <span className="font-mono-tabular text-amber-300">{(guessY * 100).toFixed(1)}%</span>
+          {phase === 'reveal' && score !== null && (
+            <div className="pt-4 flex flex-wrap items-center justify-between gap-4 animate-pop-in">
+              <div className="flex items-center gap-4 text-sm font-mono-tabular">
+                <div>
+                  <span className="text-zinc-400 text-xs block">Your Mark</span>
+                  <span className="text-amber-300 font-bold text-lg">{(guessY * 100).toFixed(1)}%</span>
                 </div>
+                <div>
+                  <span className="text-zinc-400 text-xs block">Impact</span>
+                  <span className="text-emerald-300 font-bold text-lg">{(sim.impactY * 100).toFixed(1)}%</span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 text-xs block">Precision</span>
+                  <span className="text-white font-extrabold text-lg">{score.toFixed(1)} pts</span>
+                </div>
+              </div>
+
+              {isDaily && onDailyAnswer && (
                 <button
                   type="button"
-                  onClick={lockPrediction}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 font-bold text-sm cursor-pointer"
+                  onClick={() => onDailyAnswer(guessY)}
+                  className="px-6 py-2.5 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
                 >
-                  Lock Impact Coordinate
+                  {dailyFinalStep ? 'Finish Gauntlet' : 'Next Round'} <ArrowRight className="w-4 h-4" />
                 </button>
-              </div>
-            )}
-
-            {phase === 'reveal' && score !== null && (
-              <div className="pt-4 text-center text-xs font-mono-tabular text-slate-300">
-                <span className="text-amber-300">Your Marker: {(guessY * 100).toFixed(1)}%</span> •{' '}
-                <span className="text-emerald-300">True Impact: {(sim.impactY * 100).toFixed(1)}%</span> •{' '}
-                <span className="text-white font-bold">{score.toFixed(1)} pts</span>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

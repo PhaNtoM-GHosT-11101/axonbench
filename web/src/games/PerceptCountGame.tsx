@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ArrowRight, Minus, Plus, Sparkles } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
+import { prepareCanvas } from '../lib/fx';
 import { scorePerceptCount } from '../lib/scoring';
 import type { Point2D } from '../types/api';
 import type { GameCompletion } from './ReactionTimeGame';
@@ -15,9 +16,10 @@ interface Props {
   onDailyAnswer?: (guessCount: number) => void;
   onBeginRun?: () => Promise<void>;
   onComplete?: (res: GameCompletion) => void;
+  dailyFinalStep?: boolean;
 }
 
-function generateRandomDots(): { flash_ms: number; dots: Point2D[] } {
+function generateRandomDots(): DailyCountSpec {
   const n = Math.floor(18 + Math.random() * 58);
   const dots: Point2D[] = [];
   let attempts = 0;
@@ -32,19 +34,30 @@ function generateRandomDots(): { flash_ms: number; dots: Point2D[] } {
   return { flash_ms: 920, dots };
 }
 
-export function PerceptCountGame({ dailySpec, onDailyAnswer, onBeginRun, onComplete }: Props) {
+export function PerceptCountGame({
+  dailySpec,
+  onDailyAnswer,
+  onBeginRun,
+  onComplete,
+  dailyFinalStep,
+}: Props) {
   const isDaily = Boolean(dailySpec);
   const [phase, setPhase] = useState<'idle' | 'flash' | 'guess' | 'reveal'>(isDaily ? 'flash' : 'idle');
   const [spec, setSpec] = useState<DailyCountSpec>(() => dailySpec ?? { flash_ms: 900, dots: [] });
   const [guess, setGuess] = useState<number>(40);
   const [score, setScore] = useState<number | null>(null);
 
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const dialRef = useRef<HTMLDivElement>(null);
   const runStartRef = useRef<number>(performance.now());
   const timerRef = useRef<number | null>(null);
+  const lastSoundValRef = useRef<number>(40);
 
   useEffect(() => {
     if (dailySpec) {
       setSpec(dailySpec);
+      setGuess(40);
+      setScore(null);
       setPhase('flash');
       runStartRef.current = performance.now();
       timerRef.current = window.setTimeout(() => setPhase('guess'), dailySpec.flash_ms);
@@ -57,8 +70,53 @@ export function PerceptCountGame({ dailySpec, onDailyAnswer, onBeginRun, onCompl
     };
   }, [dailySpec]);
 
+  useEffect(() => {
+    if (phase === 'idle') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const w = 660;
+    const h = 260;
+    const ctx = prepareCanvas(canvas, w, h);
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, w, h);
+
+    if (phase === 'flash' || phase === 'reveal') {
+      spec.dots.forEach((d, idx) => {
+        const px = d.x * w;
+        const py = d.y * h;
+        const grad = ctx.createRadialGradient(px, py, 1, px, py, 11);
+        grad.addColorStop(0, '#FFFFFF');
+        grad.addColorStop(0.45, phase === 'reveal' ? '#00E59B' : '#06E5FF');
+        grad.addColorStop(1, 'rgba(0, 229, 155, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (phase === 'reveal' && idx % 5 === 4) {
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(idx + 1), px, py - 8);
+        }
+      });
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      for (let gx = 24; gx < w; gx += 36) {
+        for (let gy = 24; gy < h; gy += 36) {
+          ctx.fillRect(gx, gy, 1.5, 1.5);
+        }
+      }
+      ctx.fillStyle = 'rgba(161, 161, 170, 0.75)';
+      ctx.font = '500 13px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Swarm concealed — drag the dial below to match your instinct', w / 2, h / 2);
+    }
+  }, [phase, spec]);
+
   const startStandalone = async () => {
-    soundEngine.tick(720);
+    soundEngine.tick(760);
     if (onBeginRun) await onBeginRun();
     runStartRef.current = performance.now();
     const generated = generateRandomDots();
@@ -70,109 +128,183 @@ export function PerceptCountGame({ dailySpec, onDailyAnswer, onBeginRun, onCompl
     timerRef.current = window.setTimeout(() => setPhase('guess'), generated.flash_ms);
   };
 
-  const lockGuess = () => {
-    const clean = Math.max(1, Math.min(150, Math.round(guess)));
-    const actual = spec.dots.length;
-    const pts = scorePerceptCount(clean, actual);
-    setScore(pts);
-    soundEngine.fanfare(pts >= 85);
-
-    if (isDaily && onDailyAnswer) {
-      onDailyAnswer(clean);
-      return;
+  const setCountClamped = (val: number) => {
+    const next = Math.max(5, Math.min(110, Math.round(val)));
+    if (next !== lastSoundValRef.current) {
+      soundEngine.dialDetent();
+      lastSoundValRef.current = next;
     }
-
-    setPhase('reveal');
-    const durationMs = Math.max(1350, Math.round(performance.now() - runStartRef.current));
-    window.setTimeout(() => {
-      onComplete?.({
-        rawValue: pts,
-        durationMs,
-        metadata: { guess: clean, actual },
-      });
-    }, 1450);
+    setGuess(next);
   };
 
+  const handleDialPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dialRef.current) return;
+    const rect = dialRef.current.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    setCountClamped(5 + frac * 105);
+  };
+
+  const lockGuess = () => {
+    const actual = spec.dots.length;
+    const pts = scorePerceptCount(guess, actual);
+    setScore(pts);
+    soundEngine.fanfare(pts >= 85);
+    setPhase('reveal');
+
+    if (!isDaily) {
+      const durationMs = Math.max(1350, Math.round(performance.now() - runStartRef.current));
+      window.setTimeout(() => {
+        onComplete?.({
+          rawValue: pts,
+          durationMs,
+          metadata: { guess, actual },
+        });
+      }, 1500);
+    }
+  };
+
+  const dialPct = ((guess - 5) / 105) * 100;
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-white/10 bg-[#0B101D] p-5 sm:p-7 min-h-[380px] flex flex-col justify-between">
-        {phase === 'idle' ? (
-          <div className="my-auto text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
-              <Sparkles className="w-8 h-8" />
-            </div>
-            <h3 className="font-display font-bold text-2xl text-white">Swarm Count (Numerosity)</h3>
-            <p className="text-sm text-slate-300 max-w-md mx-auto">
-              A swarm of nodes will flash for under a second. Trust your visual intuition and estimate the total count.
-            </p>
-            <button
-              type="button"
-              onClick={() => void startStandalone()}
-              className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
-            >
-              Flash Swarm
-            </button>
+    <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-between">
+      {phase === 'idle' ? (
+        <div className="my-auto text-center space-y-4">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
+            <Sparkles className="w-8 h-8" />
           </div>
-        ) : (
-          <>
-            <div className="relative w-full h-[265px] rounded-xl bg-black/50 border border-white/[0.06] overflow-hidden">
-              {(phase === 'flash' || phase === 'reveal') &&
-                spec.dots.map((d, i) => (
-                  <span
-                    key={i}
-                    style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(0,240,255,0.75)]"
-                  />
-                ))}
+          <div>
+            <h3 className="font-display font-extrabold text-3xl text-white">Swarm Numerosity</h3>
+            <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
+              A glowing swarm flashes for under one second. Trust Weber&apos;s Law intuition and dial your estimate.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void startStandalone()}
+            className="px-7 py-3 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-500/25 cursor-pointer hover:brightness-105"
+          >
+            Flash Swarm
+          </button>
+        </div>
+      ) : (
+        <>
+          <canvas
+            ref={canvasRef}
+            style={{ width: '100%', height: '250px' }}
+            className="rounded-2xl bg-black/45 border border-white/[0.06]"
+          />
 
-              {phase === 'guess' && (
-                <div className="h-full flex flex-col items-center justify-center text-slate-400 text-sm">
-                  Swarm concealed — estimate how many dots flashed
-                </div>
-              )}
-
-              {phase === 'reveal' && score !== null && (
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/90 border border-cyan-400/40 text-xs font-mono-tabular text-white whitespace-nowrap">
-                  Your Guess: <span className="text-cyan-300 font-bold">{guess}</span> • Actual:{' '}
-                  <span className="text-emerald-300 font-bold">{spec.dots.length}</span> •{' '}
-                  <span className="text-amber-300 font-bold">{score.toFixed(1)} pts</span>
-                </div>
-              )}
+          {phase === 'flash' && (
+            <div className="pt-4 text-center text-xs uppercase tracking-[0.2em] text-cyan-300 font-semibold">
+              Scanning Swarm...
             </div>
+          )}
 
-            {phase === 'guess' && (
-              <div className="pt-4 space-y-3">
-                <div className="flex items-center justify-between gap-4">
-                  <input
-                    type="range"
-                    min={5}
-                    max={110}
-                    value={guess}
-                    onChange={(e) => setGuess(Number(e.target.value))}
-                    className="flex-1 accent-cyan-400 cursor-pointer"
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    max={150}
-                    value={guess}
-                    onChange={(e) => setGuess(Number(e.target.value))}
-                    onKeyDown={(e) => e.key === 'Enter' && lockGuess()}
-                    className="w-20 px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-center font-mono-tabular font-bold text-white"
-                  />
+          {phase === 'guess' && (
+            <div className="pt-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCountClamped(guess - 5)}
+                    className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-mono-tabular text-zinc-300 cursor-pointer"
+                  >
+                    -5
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCountClamped(guess - 1)}
+                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 cursor-pointer"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
                 </div>
+
+                <div className="text-center">
+                  <span className="text-3xl font-display font-extrabold font-mono-tabular text-white">
+                    {guess}
+                  </span>
+                  <span className="text-xs text-zinc-400 ml-1.5">nodes</span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCountClamped(guess + 1)}
+                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCountClamped(guess + 5)}
+                    className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-mono-tabular text-zinc-300 cursor-pointer"
+                  >
+                    +5
+                  </button>
+                </div>
+              </div>
+
+              {/* Tactile Custom Scrubber */}
+              <div
+                ref={dialRef}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  handleDialPointer(e);
+                }}
+                onPointerMove={(e) => e.buttons === 1 && handleDialPointer(e)}
+                className="relative h-10 rounded-xl bg-black/50 border border-white/10 overflow-hidden cursor-ew-resize touch-none select-none flex items-center"
+              >
+                <div
+                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/20 to-emerald-400/35"
+                  style={{ width: `${dialPct}%` }}
+                />
+                <div
+                  className="absolute inset-y-1 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_#00E59B]"
+                  style={{ left: `calc(${dialPct}% - 3px)` }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={lockGuess}
+                className="w-full py-3 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm cursor-pointer hover:brightness-105 transition"
+              >
+                Lock Estimate ({guess})
+              </button>
+            </div>
+          )}
+
+          {phase === 'reveal' && score !== null && (
+            <div className="pt-4 flex flex-wrap items-center justify-between gap-4 animate-pop-in">
+              <div className="flex items-center gap-4 text-sm font-mono-tabular">
+                <div>
+                  <span className="text-zinc-400 text-xs block">Your Guess</span>
+                  <span className="text-white font-bold text-lg">{guess}</span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 text-xs block">Actual</span>
+                  <span className="text-emerald-300 font-bold text-lg">{spec.dots.length}</span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 text-xs block">Precision</span>
+                  <span className="text-amber-300 font-extrabold text-lg">{score.toFixed(1)} pts</span>
+                </div>
+              </div>
+
+              {isDaily && onDailyAnswer && (
                 <button
                   type="button"
-                  onClick={lockGuess}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
+                  onClick={() => onDailyAnswer(guess)}
+                  className="px-6 py-2.5 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
                 >
-                  Lock Count Estimate ({guess} dots)
+                  {dailyFinalStep ? 'Finish Gauntlet' : 'Next Round'} <ArrowRight className="w-4 h-4" />
                 </button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

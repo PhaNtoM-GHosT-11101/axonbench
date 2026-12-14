@@ -38,7 +38,7 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
   };
 
   const startGame = async () => {
-    soundEngine.tick(720);
+    soundEngine.tick(760);
     await onBeginRun();
     runStartRef.current = performance.now();
     setCount(4);
@@ -64,7 +64,7 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
       if (nextCells.size === 0) {
         const nextCount = Math.min(28, count + 1);
         setCount(nextCount);
-        window.setTimeout(() => spawnRound(nextCount), 340);
+        window.setTimeout(() => spawnRound(nextCount), 320);
       } else {
         setNextExpected(nextExpected + 1);
       }
@@ -87,39 +87,42 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-        <span>
-          Numbers: <span className="font-mono-tabular text-cyan-300 font-bold text-sm">{count}</span>
+      <div className="flex items-center justify-between text-xs px-1">
+        <span className="text-zinc-400">
+          Numbers Active:{' '}
+          <span className="font-mono-tabular text-violet-300 font-bold text-sm">{count}</span>
         </span>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           {Array.from({ length: 3 }).map((_, i) => (
             <Heart
               key={i}
               className={`w-4 h-4 ${
-                i < 3 - strikes ? 'text-rose-400 fill-rose-400' : 'text-slate-700'
+                i < 3 - strikes ? 'text-rose-400 fill-rose-400' : 'text-zinc-700'
               }`}
             />
           ))}
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#0B101D] p-4 sm:p-6 min-h-[390px] flex flex-col justify-center">
+      <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-center">
         {phase === 'idle' ? (
-          <div className="text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+          <div className="text-center space-y-4">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300">
               <Brain className="w-8 h-8" />
             </div>
-            <h3 className="font-display font-bold text-2xl text-white">Primate Recall (Chimp Test)</h3>
-            <p className="text-sm text-slate-300 max-w-md mx-auto">
-              Click the squares in ascending order (<span className="text-white font-semibold">1, 2, 3...</span>).
-              After clicking <span className="text-cyan-300 font-semibold">1</span>, all other numbers vanish!
-            </p>
+            <div>
+              <h3 className="font-display font-extrabold text-3xl text-white">Primate Recall</h3>
+              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
+                Tap nodes in ascending order (<span className="text-white font-semibold">1, 2, 3...</span>).
+                All remaining nodes snap hidden the instant you tap <span className="text-violet-300 font-semibold">1</span>.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
+              className="px-7 py-3 rounded-xl bg-violet-400 text-zinc-950 font-bold text-sm shadow-lg shadow-violet-500/25 cursor-pointer hover:brightness-105 transition"
             >
-              Start Test
+              Launch Chimp Grid
             </button>
           </div>
         ) : (
@@ -127,20 +130,20 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
             {Array.from({ length: COLS * ROWS }).map((_, idx) => {
               const num = cells.get(idx);
               if (!num) {
-                return <div key={idx} className="aspect-square rounded-xl border border-white/[0.03]" />;
+                return <div key={idx} className="aspect-square rounded-2xl border border-white/[0.025]" />;
               }
               return (
                 <button
                   key={idx}
                   type="button"
                   onPointerDown={() => handleCellClick(idx)}
-                  className={`aspect-square rounded-xl border-2 font-mono-tabular font-extrabold text-lg sm:text-xl flex items-center justify-center transition cursor-pointer ${
+                  className={`aspect-square rounded-2xl border-2 font-mono-tabular font-extrabold text-lg sm:text-xl flex items-center justify-center transition-all duration-150 cursor-pointer ${
                     masked
-                      ? 'bg-white border-white text-transparent shadow-[0_0_15px_rgba(255,255,255,0.2)] hover:scale-95'
-                      : 'bg-cyan-500/15 border-cyan-300/70 text-white hover:bg-cyan-500/25'
+                      ? 'bg-zinc-100 border-white text-transparent shadow-[0_0_24px_rgba(255,255,255,0.28)] hover:scale-95'
+                      : 'bg-violet-500/20 border-violet-300/70 text-white hover:bg-violet-500/35 shadow-[0_0_18px_rgba(157,107,255,0.2)]'
                   }`}
                 >
-                  {masked ? '' : num}
+                  {masked ? '•' : num}
                 </button>
               );
             })}

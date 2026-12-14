@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Hash } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Delete, Hash } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 import type { GameCompletion } from './ReactionTimeGame';
 
@@ -34,7 +34,7 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
     setGuessStr('');
     setPhase('show');
 
-    const totalMs = 1400 + len * 460;
+    const totalMs = 1350 + len * 440;
     const start = performance.now();
     const tick = (now: number) => {
       const elapsed = now - start;
@@ -50,19 +50,16 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
   };
 
   const startGame = async () => {
-    soundEngine.tick(720);
+    soundEngine.tick(760);
     await onBeginRun();
     runStartRef.current = performance.now();
     setDigitsCount(1);
     launchLevel(1);
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const clean = guessStr.trim();
-    if (!clean) return;
-
-    if (clean === targetStr) {
+  const submitCode = useCallback(() => {
+    if (phase !== 'input' || guessStr.length === 0) return;
+    if (guessStr === targetStr) {
       soundEngine.chime(digitsCount);
       const next = digitsCount + 1;
       setDigitsCount(next);
@@ -71,7 +68,27 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
       soundEngine.error();
       setPhase('feedback');
     }
-  };
+  }, [phase, guessStr, targetStr, digitsCount]);
+
+  useEffect(() => {
+    if (phase !== 'input') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        soundEngine.mechKey(Number(e.key));
+        setGuessStr((s) => (s.length < 32 ? s + e.key : s));
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        soundEngine.tick(420, 0.04, 0.025);
+        setGuessStr((s) => s.slice(0, -1));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        submitCode();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, submitCode]);
 
   const finishRun = () => {
     const scoreDigits = Math.max(1, digitsCount - 1);
@@ -85,40 +102,52 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-        <span>
-          Length: <span className="font-mono-tabular text-cyan-300 font-bold text-sm">{digitsCount} digits</span>
+      <div className="flex items-center justify-between text-xs px-1">
+        <span className="text-zinc-400">
+          Vault Depth:{' '}
+          <span className="font-mono-tabular text-violet-300 font-bold text-sm">
+            {digitsCount} digits
+          </span>
         </span>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#0B101D] p-6 sm:p-10 min-h-[380px] flex flex-col items-center justify-center">
+      <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center">
         {phase === 'idle' && (
-          <div className="text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center text-violet-300">
+          <div className="text-center space-y-4">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300">
               <Hash className="w-8 h-8" />
             </div>
-            <h3 className="font-display font-bold text-2xl text-white">Digit Horizon</h3>
-            <p className="text-sm text-slate-300 max-w-md">
-              Average human working memory holds 7 digits. Push past your limit as each round adds one more digit.
-            </p>
+            <div>
+              <h3 className="font-display font-extrabold text-3xl text-white">Optical Vault Decoder</h3>
+              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
+                Memorize the sequence before the laser gauge burns out, then key it straight in.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-400 to-cyan-400 text-slate-950 font-bold text-sm cursor-pointer"
+              className="px-7 py-3 rounded-xl bg-violet-400 text-zinc-950 font-bold text-sm shadow-lg shadow-violet-500/25 cursor-pointer hover:brightness-105 transition"
             >
-              Start Number Memory
+              Start Vault Sequence
             </button>
           </div>
         )}
 
         {phase === 'show' && (
-          <div className="w-full max-w-md text-center space-y-6">
-            <div className="text-4xl sm:text-5xl font-mono-tabular font-extrabold tracking-widest text-white break-all">
-              {targetStr}
+          <div className="w-full max-w-lg text-center space-y-7 animate-pop-in">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {targetStr.split('').map((d, i) => (
+                <span
+                  key={i}
+                  className="w-11 h-14 sm:w-12 sm:h-16 rounded-xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-3xl font-mono-tabular font-extrabold text-white shadow-[0_0_20px_rgba(157,107,255,0.2)]"
+                >
+                  {d}
+                </span>
+              ))}
             </div>
             <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-none"
+                className="h-full bg-gradient-to-r from-violet-400 to-cyan-300 transition-none"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -126,43 +155,106 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
         )}
 
         {phase === 'input' && (
-          <form onSubmit={handleSubmit} className="w-full max-w-md text-center space-y-4">
-            <div className="text-sm text-slate-400">Type the exact number you just saw:</div>
-            <input
-              type="text"
-              inputMode="numeric"
-              autoFocus
-              value={guessStr}
-              onChange={(e) => setGuessStr(e.target.value.replace(/\D/g, ''))}
-              className="w-full text-center text-3xl sm:text-4xl font-mono-tabular font-bold py-3 px-4 rounded-xl bg-black/50 border border-cyan-400/40 text-white focus:outline-none focus:border-cyan-300"
-            />
-            <button
-              type="submit"
-              className="px-8 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-sm cursor-pointer"
-            >
-              Submit (Enter)
-            </button>
-          </form>
+          <div className="w-full max-w-md text-center space-y-6 animate-pop-in">
+            <div className="text-xs uppercase tracking-[0.2em] text-zinc-400 font-semibold">
+              Enter {digitsCount}-Digit Code (Keyboard or Pad)
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5 min-h-[56px]">
+              {Array.from({ length: Math.max(digitsCount, guessStr.length) }).map((_, i) => {
+                const ch = guessStr[i];
+                const isNext = i === guessStr.length;
+                return (
+                  <span
+                    key={i}
+                    className={`w-10 h-13 rounded-xl border flex items-center justify-center text-2xl font-mono-tabular font-bold transition ${
+                      ch
+                        ? 'bg-cyan-500/15 border-cyan-400/50 text-white'
+                        : isNext
+                        ? 'bg-white/[0.06] border-cyan-400/70 animate-pulse'
+                        : 'bg-white/[0.02] border-white/10 text-zinc-600'
+                    }`}
+                  >
+                    {ch ?? ''}
+                  </span>
+                );
+              })}
+            </div>
+
+            {/* Tactile Quick Keypad */}
+            <div className="grid grid-cols-3 gap-2 max-w-[240px] mx-auto">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => {
+                    soundEngine.mechKey(n);
+                    setGuessStr((s) => (s.length < 32 ? s + String(n) : s));
+                  }}
+                  className="py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] font-mono-tabular font-bold text-white cursor-pointer"
+                >
+                  {n}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setGuessStr((s) => s.slice(0, -1))}
+                className="py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 flex items-center justify-center cursor-pointer"
+              >
+                <Delete className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.mechKey(0);
+                  setGuessStr((s) => (s.length < 32 ? s + '0' : s));
+                }}
+                className="py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.08] font-mono-tabular font-bold text-white cursor-pointer"
+              >
+                0
+              </button>
+              <button
+                type="button"
+                onClick={submitCode}
+                className="py-2.5 rounded-xl bg-cyan-400 text-zinc-950 font-bold text-xs uppercase tracking-wider cursor-pointer hover:brightness-105"
+              >
+                OK
+              </button>
+            </div>
+          </div>
         )}
 
         {phase === 'feedback' && (
-          <div className="text-center space-y-4">
+          <div className="text-center space-y-5 animate-pop-in">
             <div>
-              <div className="text-xs uppercase tracking-wider text-slate-400">Expected</div>
-              <div className="text-2xl font-mono-tabular font-bold text-emerald-300">{targetStr}</div>
-            </div>
-            <div>
-              <div className="text-xs uppercase tracking-wider text-slate-400">Your Answer</div>
-              <div className="text-2xl font-mono-tabular font-bold text-rose-400 line-through">
-                {guessStr}
+              <div className="text-xs uppercase tracking-widest text-zinc-400 mb-2">Digit-by-Digit Comparison</div>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {targetStr.split('').map((expectedChar, idx) => {
+                  const gotChar = guessStr[idx];
+                  const match = gotChar === expectedChar;
+                  return (
+                    <div key={idx} className="flex flex-col items-center gap-1">
+                      <span
+                        className={`w-9 h-11 rounded-lg border flex items-center justify-center font-mono-tabular font-bold text-lg ${
+                          match
+                            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                            : 'bg-rose-500/20 border-rose-400/50 text-rose-300'
+                        }`}
+                      >
+                        {gotChar ?? '·'}
+                      </span>
+                      <span className="text-[11px] font-mono-tabular text-zinc-400">{expectedChar}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
             <button
               type="button"
               onClick={finishRun}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
+              className="px-7 py-3 rounded-xl bg-gradient-to-r from-violet-400 to-cyan-400 text-zinc-950 font-bold text-sm cursor-pointer"
             >
-              Save Telemetry ({Math.max(1, digitsCount - 1)} digits)
+              Lock Score ({Math.max(1, digitsCount - 1)} Digits)
             </button>
           </div>
         )}
