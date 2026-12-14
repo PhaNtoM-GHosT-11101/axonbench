@@ -9,6 +9,7 @@ import { TypingSpeedGame } from '../games/TypingSpeedGame';
 import { displayTitle } from '../games/registry';
 import { startChallenge, submitRun } from '../lib/api';
 import { soundEngine } from '../lib/audio';
+import { launchConfetti } from '../lib/fx';
 import { formatRawMetric, rankColor } from '../lib/scoring';
 import type { GameCatalogItem, GameId, SubmitRunResponse } from '../types/api';
 
@@ -65,6 +66,7 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
       });
       tokenRef.current = null;
       soundEngine.fanfare(submitted.normalized_score >= 84);
+      if (step + 1 >= SPRINT_ORDER.length) launchConfetti();
       setLegResult(submitted);
       setAllResults((prev) => [...prev, submitted]);
       await onRunRecorded();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, Heart } from 'lucide-react';
+import { Eye, Heart, Sparkles } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 import type { GameCompletion } from './ReactionTimeGame';
 
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
-  const [phase, setPhase] = useState<'idle' | 'memorize' | 'recall'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'memorize' | 'recall' | 'clear'>('idle');
   const [level, setLevel] = useState(1);
   const [lives, setLives] = useState(3);
   const [targets, setTargets] = useState<Set<number>>(new Set());
@@ -45,7 +45,7 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       setPhase('recall');
-    }, Math.max(920, 1450 - lvl * 25));
+    }, Math.max(1000, 1500 - lvl * 22));
   };
 
   const startGame = async () => {
@@ -69,9 +69,12 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
 
       if (nextPicked.size === targets.size) {
         const nextLevel = level + 1;
-        setLevel(nextLevel);
-        setPhase('memorize');
-        window.setTimeout(() => setupLevel(nextLevel), 420);
+        setPhase('clear');
+        soundEngine.fanfare(false);
+        window.setTimeout(() => {
+          setLevel(nextLevel);
+          setupLevel(nextLevel);
+        }, 560);
       }
     } else {
       soundEngine.error();
@@ -90,7 +93,7 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
             metadata: { level_reached: level },
           });
         } else {
-          window.setTimeout(() => setupLevel(level), 520);
+          window.setTimeout(() => setupLevel(level), 540);
         }
       }
     }
@@ -99,74 +102,113 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
   const gridSize = gridSizeForLevel(level);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-stage-enter">
       <div className="flex items-center justify-between text-xs px-1">
-        <span className="text-zinc-400">
-          Matrix Level <span className="font-mono-tabular text-violet-300 font-bold text-sm">{level}</span>
-          <span className="ml-2 text-zinc-500">({gridSize}×{gridSize})</span>
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-zinc-300 font-semibold">
+            Level <span className="font-mono-tabular text-[#A855F7] font-extrabold text-base">{level}</span>
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-400/35 text-purple-200 font-mono-tabular text-[11px]">
+            {gridSize}×{gridSize} · {targets.size || 3} tiles
+          </span>
+        </div>
+
         <div className="flex items-center gap-1.5">
           {Array.from({ length: 3 }).map((_, i) => (
             <Heart
               key={i}
-              className={`w-4 h-4 transition ${
-                i < lives ? 'text-rose-400 fill-rose-400' : 'text-zinc-700'
+              className={`w-4 h-4 ${
+                i < lives ? 'text-[#FF3B9A] fill-[#FF3B9A]' : 'text-zinc-700'
               }`}
             />
           ))}
         </div>
       </div>
 
-      <div className="rounded-2xl arena-stage p-6 sm:p-8 flex flex-col items-center justify-center min-h-[410px] perspective-800 animate-stage-enter">
+      <div className="rounded-3xl arena-stage p-6 sm:p-8 flex flex-col items-center justify-center min-h-[420px] relative overflow-hidden">
         {phase === 'idle' ? (
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">
-              <Eye className="w-6 h-6" />
+          <div className="text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-purple-500/20 border-2 border-purple-400/40 flex items-center justify-center text-purple-300">
+              <Eye className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="font-mono-tabular font-bold text-2xl text-white">Visual Memory</h3>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-                Tiles flash briefly. Uncover every matching square once the grid flips shut.
+              <h3 className="font-display font-extrabold text-3xl text-white">Visual Memory</h3>
+              <p className="text-xs text-zinc-300 max-w-md mx-auto mt-1.5">
+                Watch the 3D tiles ripple open, memorize their pattern, then flip every match back up.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+              className="px-8 py-3 btn-primary text-sm cursor-pointer"
             >
               Start Matrix
             </button>
           </div>
         ) : (
-          <div
-            className="grid gap-2.5 w-full max-w-[360px] aspect-square"
-            style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
-          >
-            {Array.from({ length: gridSize * gridSize }).map((_, idx) => {
-              const showTarget = phase === 'memorize' && targets.has(idx);
-              const isFound = picked.has(idx);
-              const isMiss = wrong.has(idx);
-              const active = showTarget || isFound;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  disabled={phase !== 'recall'}
-                  onPointerDown={() => handleTileClick(idx)}
-                  style={{
-                    transform: active ? 'rotateY(180deg) scale(0.98)' : 'rotateY(0deg)',
-                    transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms',
-                  }}
-                  className={`rounded-xl border-2 cursor-pointer ${
-                    active
-                      ? 'bg-gradient-to-br from-violet-400 to-cyan-300 border-white shadow-[0_0_24px_rgba(157,107,255,0.45)]'
-                      : isMiss
-                      ? 'bg-rose-500/80 border-rose-300 animate-shake'
-                      : 'bg-white/[0.05] border-white/[0.09] hover:bg-white/[0.11]'
-                  }`}
-                />
-              );
-            })}
+          <div className="space-y-4 w-full flex flex-col items-center">
+            <div className="h-5 flex items-center justify-center">
+              {phase === 'clear' ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#18FFB2]/20 border border-[#18FFB2]/50 text-[#18FFB2] text-xs font-extrabold animate-pop-in">
+                  <Sparkles className="w-3.5 h-3.5" /> LEVEL CLEAR!
+                </span>
+              ) : (
+                <span className="text-xs font-mono-tabular uppercase tracking-[0.2em] text-zinc-400">
+                  {phase === 'memorize' ? 'Memorize Pattern...' : 'Flip Matching Tiles'}
+                </span>
+              )}
+            </div>
+
+            <div
+              className="grid gap-2.5 w-full max-w-[370px] aspect-square perspective-900"
+              style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
+            >
+              {Array.from({ length: gridSize * gridSize }).map((_, idx) => {
+                const showTarget = (phase === 'memorize' || phase === 'clear') && targets.has(idx);
+                const isFound = picked.has(idx);
+                const isMiss = wrong.has(idx);
+                const flipped = showTarget || isFound;
+
+                return (
+                  <button
+                    key={`${level}-${idx}`}
+                    type="button"
+                    disabled={phase !== 'recall'}
+                    onPointerDown={() => handleTileClick(idx)}
+                    className={`relative rounded-xl cursor-pointer focus:outline-none ${
+                      isMiss ? 'animate-shake' : ''
+                    }`}
+                  >
+                    <div
+                      className={`flip-card-inner ${flipped ? 'is-flipped' : ''}`}
+                      style={{
+                        transitionDelay: phase === 'memorize' ? `${idx * 14}ms` : '0ms',
+                      }}
+                    >
+                      {/* Front Face (Closed Slate / Miss Red) */}
+                      <div
+                        className={`flip-face rounded-xl border-2 flex items-center justify-center transition-colors ${
+                          isMiss
+                            ? 'bg-rose-500/35 border-rose-400 shadow-[0_0_20px_rgba(244,63,94,0.4)]'
+                            : 'bg-[#191834] border-white/12 hover:border-white/30 shadow-[inset_0_2px_0_rgba(255,255,255,0.08)]'
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isMiss ? 'bg-rose-300' : 'bg-white/10'
+                          }`}
+                        />
+                      </div>
+
+                      {/* Back Face (Lit Glowing Maximalist Tile) */}
+                      <div className="flip-face flip-face-back rounded-xl border-2 border-white bg-gradient-to-br from-[#00E5FF] via-[#8A5CFF] to-[#FF3B9A] shadow-[0_0_26px_rgba(0,229,255,0.45)] flex items-center justify-center">
+                        <span className="w-3 h-3 rotate-45 rounded-[2px] bg-white/90 shadow-sm" />
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

@@ -184,20 +184,25 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
         renderGame()
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
-        {allGames.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => onNavigate(`/play/${item.slug}`)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
-              item.id === game.id
-                ? 'bg-[#28DCFF]/15 border-[#28DCFF] text-[#28DCFF] font-semibold'
-                : 'bg-white/[0.02] border-white/[0.08] text-zinc-400 hover:border-white/25 hover:text-white'
-            }`}
-          >
-            {displayTitle(item)}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+        {allGames.map((item) => {
+          const m = DISCIPLINE_META[item.id];
+          const active = item.id === game.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => onNavigate(`/play/${item.slug}`)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                active
+                  ? 'bg-gradient-to-r from-[#00E5FF] to-[#18FFB2] border-transparent text-zinc-950 shadow-sm'
+                  : 'bg-white/[0.04] border-white/[0.1] text-zinc-300 hover:border-white/30 hover:text-white'
+              }`}
+              style={active ? undefined : { borderColor: `${m.accentHex}33` }}
+            >
+              {displayTitle(item)}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -99,11 +99,11 @@ export function PrecisionDial({
           -1
         </button>
 
-        <div className="px-5 py-1.5 rounded-xl bg-[#0D131F] border border-[#28DCFF]/40 shadow-[0_0_20px_rgba(40,220,255,0.14)] min-w-[125px] text-center">
+        <div className="px-5 py-1.5 rounded-xl bg-[#110F26] border-2 border-[#00E5FF]/50 shadow-[0_0_24px_rgba(0,229,255,0.2)] min-w-[125px] text-center">
           <span className="text-2xl font-display font-extrabold font-mono-tabular text-white">
             {value}
           </span>
-          <span className="text-xs text-[#28DCFF] ml-1.5 font-medium">{unit}</span>
+          <span className="text-xs text-[#00E5FF] ml-1.5 font-bold">{unit}</span>
         </div>
 
         <button

@@ -27,7 +27,6 @@ export interface FloatingLabel {
   alpha: number;
 }
 
-/** High-DPI canvas scaler so strokes & text stay razor sharp on Retina displays. */
 export function prepareCanvas(
   canvas: HTMLCanvasElement,
   cssWidth: number,
@@ -44,6 +43,73 @@ export function prepareCanvas(
   if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
+}
+
+/** Maximalist celebratory confetti overlay burst (non-blocking, auto-cleans). */
+export function launchConfetti(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const canvas = document.createElement('canvas');
+  canvas.style.position = 'fixed';
+  canvas.style.inset = '0';
+  canvas.style.width = '100vw';
+  canvas.style.height = '100vh';
+  canvas.style.pointerEvents = 'none';
+  canvas.style.zIndex = '9999';
+  document.body.appendChild(canvas);
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const colors = ['#00E5FF', '#FF3B9A', '#FFD600', '#18FFB2', '#8A5CFF', '#FFFFFF'];
+  const pieces = Array.from({ length: 75 }, () => ({
+    x: w * (0.2 + Math.random() * 0.6),
+    y: h * 0.35 + (Math.random() - 0.5) * 80,
+    vx: (Math.random() - 0.5) * 650,
+    vy: -280 - Math.random() * 440,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 14,
+    size: 6 + Math.random() * 6,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    alpha: 1,
+  }));
+
+  let last = performance.now();
+  const tick = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const ctx = prepareCanvas(canvas, w, h);
+    if (!ctx) {
+      canvas.remove();
+      return;
+    }
+    ctx.clearRect(0, 0, w, h);
+    let alive = false;
+
+    for (const p of pieces) {
+      p.vy += 980 * dt;
+      p.vx *= 0.99;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+      p.alpha -= dt * 0.62;
+      if (p.alpha > 0.02 && p.y < h + 40) {
+        alive = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+        ctx.restore();
+      }
+    }
+
+    if (alive) {
+      requestAnimationFrame(tick);
+    } else {
+      canvas.remove();
+    }
+  };
+  requestAnimationFrame(tick);
 }
 
 export class FxLayer {
@@ -95,7 +161,6 @@ export class FxLayer {
   }
 
   public stepAndDraw(ctx: CanvasRenderingContext2D, dtSec: number): void {
-    // Shockwave rings
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.radius += (r.maxRadius - r.radius) * Math.min(1, dtSec * 12);
@@ -114,7 +179,6 @@ export class FxLayer {
       ctx.restore();
     }
 
-    // Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dtSec;
@@ -135,7 +199,6 @@ export class FxLayer {
       ctx.restore();
     }
 
-    // Floating labels
     for (let i = this.labels.length - 1; i >= 0; i--) {
       const lbl = this.labels[i];
       lbl.y += lbl.vy * dtSec;

@@ -7,6 +7,7 @@ import { PerceptTempoGame } from '../games/PerceptTempoGame';
 import { PerceptTrackGame } from '../games/PerceptTrackGame';
 import { fetchDaily, fetchDailyLeaderboard, submitDaily } from '../lib/api';
 import { soundEngine } from '../lib/audio';
+import { launchConfetti } from '../lib/fx';
 import { buildDailyShareText, rankColor } from '../lib/scoring';
 import type { DailyEvaluation, DailyFetchResponse, DailyLeaderboardEntry } from '../types/api';
 
@@ -98,6 +99,7 @@ export function DailyPage({ requestedDay, todayDaily, onRefreshDaily, onNavigate
       setEvaluation(resp.evaluation);
       setPercentile(resp.daily_percentile);
       soundEngine.fanfare(resp.evaluation.total_score >= 84);
+      if (resp.evaluation.total_score >= 80) launchConfetti();
       if (requestedDay) {
         const refreshed = await fetchDaily(requestedDay);
         setDailyData(refreshed);

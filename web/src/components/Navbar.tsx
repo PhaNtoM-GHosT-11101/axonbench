@@ -1,4 +1,4 @@
-import { Calendar, Flame, Layers, Archive, Trophy, User as UserIcon, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Archive, Calendar, Flame, Layers, Trophy, User as UserIcon, Volume2, VolumeX, Zap } from 'lucide-react';
 import type { UserRecord } from '../types/api';
 
 interface NavbarProps {
@@ -21,30 +21,30 @@ export function Navbar({
   onOpenAuth,
 }: NavbarProps) {
   const navItems = [
-    { path: '/', label: 'Benchmarks', icon: Zap },
+    { path: '/', label: 'Arcade', icon: Zap },
     { path: '/daily', label: challengeNumber ? `Daily #${challengeNumber}` : 'Daily', icon: Calendar },
+    { path: '/combine', label: 'Brain Sprint', icon: Layers },
     { path: '/archive', label: 'Archive', icon: Archive },
-    { path: '/combine', label: 'Combine', icon: Layers },
     { path: '/leaderboard', label: 'Rankings', icon: Trophy },
     { path: '/profile', label: 'Profile', icon: UserIcon },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#07090F]/85 backdrop-blur-xl">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 border-b-2 border-white/[0.08] bg-[#090814]/88 backdrop-blur-xl">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <button
           onClick={() => onNavigate('/')}
           className="flex items-center gap-2.5 cursor-pointer group"
         >
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#28DCFF] to-[#34F5C5] flex items-center justify-center shadow-md shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-            <Flame className="w-4 h-4 text-zinc-950 fill-zinc-950" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3B9A] via-[#8A5CFF] to-[#00E5FF] flex items-center justify-center shadow-[0_4px_18px_rgba(255,59,154,0.35)] group-hover:scale-105 transition-transform">
+            <Flame className="w-5 h-5 text-white fill-white" />
           </div>
-          <span className="font-display font-extrabold text-base tracking-tight text-white">
-            Axon<span className="text-[#28DCFF]">Bench</span>
+          <span className="font-display font-extrabold text-lg tracking-tight text-white">
+            Axon<span className="bg-gradient-to-r from-[#00E5FF] to-[#18FFB2] bg-clip-text text-transparent">Bench</span>
           </span>
         </button>
 
-        <nav className="hidden md:flex items-center gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/[0.06]">
+        <nav className="hidden md:flex items-center gap-1 bg-white/[0.04] p-1 rounded-2xl border border-white/[0.1]">
           {navItems.map((item) => {
             const active =
               item.path === '/'
@@ -55,13 +55,13 @@ export function Navbar({
               <button
                 key={item.path}
                 onClick={() => onNavigate(item.path)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   active
-                    ? 'bg-white/[0.11] text-white shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
+                    ? 'bg-gradient-to-r from-[#00E5FF] to-[#18FFB2] text-zinc-950 shadow-sm'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#28DCFF]' : ''}`} />
+                <Icon className="w-3.5 h-3.5" />
                 {item.label}
               </button>
             );
@@ -72,24 +72,24 @@ export function Navbar({
           <button
             onClick={onToggleMute}
             title={muted ? 'Unmute audio' : 'Mute audio'}
-            className="p-2 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
+            className="p-2 rounded-xl border border-white/[0.14] bg-white/[0.05] text-zinc-300 hover:text-white hover:bg-white/[0.1] transition cursor-pointer"
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#28DCFF]" />}
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#00E5FF]" />}
           </button>
 
           {user && (
             <button
               onClick={() => (user.is_guest ? onOpenAuth() : onNavigate('/profile'))}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold transition cursor-pointer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/[0.15] bg-white/[0.05] hover:bg-white/[0.1] text-xs font-bold transition cursor-pointer"
             >
               <span
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: `hsl(${user.avatar_hue}, 82%, 62%)` }}
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: `hsl(${user.avatar_hue}, 90%, 60%)` }}
               />
-              <span className="text-zinc-100 max-w-[95px] truncate">{user.display_name}</span>
+              <span className="text-white max-w-[95px] truncate">{user.display_name}</span>
               {user.is_guest && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#28DCFF]/15 text-[#28DCFF]">
-                  Save
+                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#FF3B9A] to-[#FFB800] text-zinc-950 font-extrabold">
+                  SAVE
                 </span>
               )}
             </button>
@@ -97,8 +97,8 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Mobile Nav */}
-      <div className="md:hidden flex items-center justify-around border-t border-white/[0.06] py-1.5 px-2">
+      {/* Mobile bar */}
+      <div className="md:hidden flex items-center justify-around border-t border-white/[0.08] py-1.5 px-2">
         {navItems.map((item) => {
           const active =
             item.path === '/'
@@ -109,8 +109,8 @@ export function Navbar({
             <button
               key={item.path}
               onClick={() => onNavigate(item.path)}
-              className={`flex flex-col items-center gap-0.5 px-2 py-0.5 text-[10px] font-medium ${
-                active ? 'text-[#28DCFF]' : 'text-zinc-500'
+              className={`flex flex-col items-center gap-0.5 px-2 py-0.5 text-[10px] font-bold ${
+                active ? 'text-[#00E5FF]' : 'text-zinc-400'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />

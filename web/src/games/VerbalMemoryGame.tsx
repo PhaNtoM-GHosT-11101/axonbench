@@ -14,13 +14,47 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [currentWord, setCurrentWord] = useState('');
+  const [cardId, setCardId] = useState(0);
   const [seenSet, setSeenSet] = useState<Set<string>>(new Set());
-  const [dragX, setDragX] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [flashResult, setFlashResult] = useState<'ok' | 'bad' | null>(null);
+  const [statusGlow, setStatusGlow] = useState<'ok' | 'bad' | null>(null);
+  const [shakeCount, setShakeCount] = useState(0);
 
   const runStartRef = useRef<number>(0);
-  const pointerStartXRef = useRef<number>(0);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const seenStampRef = useRef<HTMLSpanElement>(null);
+  const newStampRef = useRef<HTMLSpanElement>(null);
+
+  const dragActiveRef = useRef(false);
+  const startXRef = useRef(0);
+  const currentDxRef = useRef(0);
+  const animatingExitRef = useRef(false);
+  const exitTimerRef = useRef<number | null>(null);
+  const glowTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+      if (glowTimerRef.current) window.clearTimeout(glowTimerRef.current);
+    },
+    []
+  );
+
+  const applyCardTransform = (dx: number, immediate = true) => {
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.transition = immediate
+      ? 'none'
+      : 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease';
+    card.style.transform = `translate3d(${dx}px, ${Math.abs(dx) * 0.04}px, 0) rotate(${dx * 0.05}deg)`;
+    card.style.opacity = '1';
+
+    if (seenStampRef.current) {
+      seenStampRef.current.style.opacity = String(Math.min(1, Math.max(0, -dx / 70)));
+    }
+    if (newStampRef.current) {
+      newStampRef.current.style.opacity = String(Math.min(1, Math.max(0, dx / 70)));
+    }
+  };
 
   const pickNextWord = useCallback((seen: Set<string>, prevWord: string) => {
     const canShowSeen = seen.size >= 2 && Math.random() < 0.44;
@@ -43,49 +77,74 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
     runStartRef.current = performance.now();
     const fresh = new Set<string>();
     const first = pickNextWord(fresh, '');
+    animatingExitRef.current = false;
+    currentDxRef.current = 0;
     setSeenSet(fresh);
     setCurrentWord(first);
+    setCardId((c) => c + 1);
     setScore(0);
     setLives(3);
-    setDragX(0);
+    setStatusGlow(null);
     setPhase('playing');
   };
 
   const commitAnswer = useCallback(
     (choice: 'seen' | 'new') => {
-      if (phase !== 'playing') return;
+      if (phase !== 'playing' || animatingExitRef.current) return;
+      animatingExitRef.current = true;
+
       const alreadySeen = seenSet.has(currentWord);
       const correct = (choice === 'seen' && alreadySeen) || (choice === 'new' && !alreadySeen);
-
       const nextSeen = new Set(seenSet);
       nextSeen.add(currentWord);
-      setSeenSet(nextSeen);
-      setDragX(0);
 
       if (correct) {
-        const nextScore = score + 1;
         soundEngine.swipe(choice === 'seen' ? 'left' : 'right');
-        setFlashResult('ok');
-        setScore(nextScore);
-        setCurrentWord(pickNextWord(nextSeen, currentWord));
-        window.setTimeout(() => setFlashResult(null), 180);
+        setStatusGlow('ok');
       } else {
         soundEngine.error();
-        setFlashResult('bad');
-        const nextLives = lives - 1;
-        setLives(nextLives);
-        if (nextLives <= 0) {
-          const durationMs = Math.max(2100, Math.round(performance.now() - runStartRef.current));
-          onComplete({
-            rawValue: score,
-            durationMs,
-            metadata: { words_seen: nextSeen.size, score },
-          });
-        } else {
-          setCurrentWord(pickNextWord(nextSeen, currentWord));
-          window.setTimeout(() => setFlashResult(null), 260);
-        }
+        setStatusGlow('bad');
+        setShakeCount((s) => s + 1);
       }
+
+      if (glowTimerRef.current) window.clearTimeout(glowTimerRef.current);
+      glowTimerRef.current = window.setTimeout(() => setStatusGlow(null), 220);
+
+      // Smooth GPU card fly-off without React drag lag
+      const card = cardRef.current;
+      if (card) {
+        const flyX = choice === 'seen' ? -280 : 280;
+        card.style.transition = 'transform 150ms cubic-bezier(0.4, 0, 1, 1), opacity 140ms ease';
+        card.style.transform = `translate3d(${flyX}px, 16px, 0) rotate(${choice === 'seen' ? -13 : 13}deg)`;
+        card.style.opacity = '0';
+      }
+
+      if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = window.setTimeout(() => {
+        animatingExitRef.current = false;
+        currentDxRef.current = 0;
+        setSeenSet(nextSeen);
+
+        if (correct) {
+          setScore((prev) => prev + 1);
+          setCurrentWord(pickNextWord(nextSeen, currentWord));
+          setCardId((c) => c + 1);
+        } else {
+          const nextLives = lives - 1;
+          setLives(nextLives);
+          if (nextLives <= 0) {
+            const durationMs = Math.max(2100, Math.round(performance.now() - runStartRef.current));
+            onComplete({
+              rawValue: score,
+              durationMs,
+              metadata: { words_seen: nextSeen.size, score },
+            });
+          } else {
+            setCurrentWord(pickNextWord(nextSeen, currentWord));
+            setCardId((c) => c + 1);
+          }
+        }
+      }, 145);
     },
     [phase, seenSet, currentWord, score, lives, pickNextWord, onComplete]
   );
@@ -105,19 +164,16 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [phase, commitAnswer]);
 
-  const seenOpacity = Math.min(1, Math.max(0, -dragX / 75));
-  const newOpacity = Math.min(1, Math.max(0, dragX / 75));
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-stage-enter">
       <div className="flex items-center justify-between text-xs px-1">
         <div className="flex items-center gap-3">
-          <span className="text-zinc-400">
-            Streak: <span className="font-mono-tabular text-amber-300 font-bold text-sm">{score}</span>
+          <span className="text-zinc-300 font-semibold">
+            Streak: <span className="font-mono-tabular text-[#FFD600] font-extrabold text-base">{score}</span>
           </span>
           {score >= 10 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 font-bold">
-              <Flame className="w-3 h-3" /> HOT
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#FF3B9A] to-[#FFD600] text-zinc-950 font-extrabold text-[11px]">
+              <Flame className="w-3 h-3 fill-zinc-950" /> x{score} FIRE
             </span>
           )}
         </div>
@@ -125,83 +181,102 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
           {Array.from({ length: 3 }).map((_, i) => (
             <Heart
               key={i}
-              className={`w-4 h-4 ${i < lives ? 'text-rose-400 fill-rose-400' : 'text-zinc-700'}`}
+              className={`w-4 h-4 transition-transform ${
+                i < lives ? 'text-[#FF3B9A] fill-[#FF3B9A]' : 'text-zinc-700 scale-90'
+              }`}
             />
           ))}
         </div>
       </div>
 
-      <div className="rounded-2xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center overflow-hidden animate-stage-enter">
+      <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[420px] flex flex-col items-center justify-center overflow-hidden">
         {phase === 'idle' ? (
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-[4px] bg-amber-500/10 border border-amber-400/35 flex items-center justify-center text-amber-300">
-              <BookOpen className="w-6 h-6" />
+          <div className="text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-yellow-400/15 border-2 border-yellow-400/40 flex items-center justify-center text-[#FFD600]">
+              <BookOpen className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="font-mono-tabular font-bold text-2xl text-white">Verbal Memory</h3>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
-                Swipe cards <span className="text-violet-300 font-semibold">← SEEN</span> or{' '}
-                <span className="text-amber-300 font-semibold">NEW →</span> (or press{' '}
-                <kbd className="px-1.5 py-0.5 rounded-[2px] bg-white/10 font-mono-tabular">S</kbd> /{' '}
-                <kbd className="px-1.5 py-0.5 rounded-[2px] bg-white/10 font-mono-tabular">N</kbd>).
+              <h3 className="font-display font-extrabold text-3xl text-white">Verbal Memory</h3>
+              <p className="text-xs text-zinc-300 max-w-md mx-auto mt-1.5">
+                Swipe cards <span className="text-[#FF3B9A] font-bold">← SEEN</span> or{' '}
+                <span className="text-[#18FFB2] font-bold">NEW →</span> (or press{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular">S</kbd> /{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular">N</kbd>).
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
+              className="px-8 py-3 btn-primary text-sm cursor-pointer"
             >
-              Start Verbal Memory
+              Deal Word Deck
             </button>
           </div>
         ) : (
-          <div className="w-full max-w-md space-y-7 flex flex-col items-center">
-            {/* Stacked Cards Visual */}
-            <div className="relative w-full h-48 flex items-center justify-center">
-              <div className="absolute w-[90%] h-40 rounded-3xl bg-white/[0.025] border border-white/[0.06] translate-y-3 scale-95" />
+          <div
+            key={shakeCount}
+            className={`w-full max-w-md space-y-7 flex flex-col items-center ${
+              shakeCount > 0 && statusGlow === 'bad' ? 'animate-shake' : ''
+            }`}
+          >
+            <div className="relative w-full h-52 flex items-center justify-center">
+              {/* Stacked deck shadow cards */}
+              <div className="absolute w-[88%] h-44 rounded-3xl bg-[#1A1633] border border-white/10 translate-y-4 scale-92 opacity-55" />
+              <div className="absolute w-[94%] h-44 rounded-3xl bg-[#1D193A] border border-white/12 translate-y-2 scale-96 opacity-80" />
+
+              {/* Active smooth GPU-driven card */}
               <div
+                key={cardId}
+                ref={cardRef}
                 onPointerDown={(e) => {
-                  setDragging(true);
-                  pointerStartXRef.current = e.clientX;
+                  if (animatingExitRef.current) return;
+                  dragActiveRef.current = true;
+                  startXRef.current = e.clientX;
+                  currentDxRef.current = 0;
                   e.currentTarget.setPointerCapture(e.pointerId);
                 }}
                 onPointerMove={(e) => {
-                  if (!dragging) return;
-                  setDragX(e.clientX - pointerStartXRef.current);
+                  if (!dragActiveRef.current || animatingExitRef.current) return;
+                  const dx = e.clientX - startXRef.current;
+                  currentDxRef.current = dx;
+                  applyCardTransform(dx, true);
                 }}
                 onPointerUp={() => {
-                  if (!dragging) return;
-                  setDragging(false);
-                  if (dragX < -65) commitAnswer('seen');
-                  else if (dragX > 65) commitAnswer('new');
-                  else setDragX(0);
+                  if (!dragActiveRef.current) return;
+                  dragActiveRef.current = false;
+                  const dx = currentDxRef.current;
+                  if (dx < -65) commitAnswer('seen');
+                  else if (dx > 65) commitAnswer('new');
+                  else applyCardTransform(0, false);
                 }}
-                style={{
-                  transform: `translateX(${dragX}px) rotate(${dragX * 0.06}deg)`,
-                  transition: dragging ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+                onPointerCancel={() => {
+                  dragActiveRef.current = false;
+                  applyCardTransform(0, false);
                 }}
-                className={`relative w-full h-44 rounded-3xl border-2 flex items-center justify-center select-none cursor-grab active:cursor-grabbing touch-none ${
-                  flashResult === 'bad'
-                    ? 'bg-rose-500/15 border-rose-400 animate-shake'
-                    : flashResult === 'ok'
-                    ? 'bg-emerald-500/10 border-emerald-400/50'
-                    : 'bg-[#161925] border-white/15 shadow-2xl'
+                className={`relative w-full h-46 rounded-3xl border-2 flex items-center justify-center select-none cursor-grab active:cursor-grabbing touch-none will-change-transform animate-pop-in ${
+                  statusGlow === 'bad'
+                    ? 'bg-[#2A1020] border-[#FF3B9A] shadow-[0_16px_44px_rgba(255,59,154,0.3)]'
+                    : statusGlow === 'ok'
+                    ? 'bg-[#102924] border-[#18FFB2] shadow-[0_16px_44px_rgba(24,255,178,0.28)]'
+                    : 'bg-gradient-to-br from-[#231F45] to-[#141328] border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.65)]'
                 }`}
               >
                 <span
-                  style={{ opacity: seenOpacity }}
-                  className="absolute top-4 left-4 px-2.5 py-1 rounded-lg border-2 border-violet-400 text-violet-300 font-display font-extrabold text-xs tracking-widest -rotate-12"
+                  ref={seenStampRef}
+                  style={{ opacity: 0 }}
+                  className="pointer-events-none absolute top-4 left-4 px-3 py-1 rounded-xl border-2 border-[#FF3B9A] bg-[#FF3B9A]/15 text-[#FF3B9A] font-display font-extrabold text-xs tracking-widest -rotate-12"
                 >
                   SEEN
                 </span>
                 <span
-                  style={{ opacity: newOpacity }}
-                  className="absolute top-4 right-4 px-2.5 py-1 rounded-lg border-2 border-amber-400 text-amber-300 font-display font-extrabold text-xs tracking-widest rotate-12"
+                  ref={newStampRef}
+                  style={{ opacity: 0 }}
+                  className="pointer-events-none absolute top-4 right-4 px-3 py-1 rounded-xl border-2 border-[#18FFB2] bg-[#18FFB2]/15 text-[#18FFB2] font-display font-extrabold text-xs tracking-widest rotate-12"
                 >
                   NEW
                 </span>
 
-                <div className="text-4xl sm:text-5xl font-display font-extrabold text-white tracking-tight">
+                <div className="text-4xl sm:text-5xl font-display font-extrabold text-white tracking-tight px-4 text-center">
                   {currentWord}
                 </div>
               </div>
@@ -211,16 +286,16 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
               <button
                 type="button"
                 onClick={() => commitAnswer('seen')}
-                className="py-3.5 rounded-2xl bg-violet-500/15 border border-violet-400/40 hover:bg-violet-500/25 text-violet-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
+                className="py-3.5 rounded-2xl bg-[#FF3B9A]/15 border-2 border-[#FF3B9A]/50 border-b-4 border-b-[#FF3B9A]/70 hover:bg-[#FF3B9A]/25 active:translate-y-0.5 text-pink-200 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
               >
-                <ArrowLeft className="w-4 h-4" /> SEEN <span className="text-xs opacity-60">[S]</span>
+                <ArrowLeft className="w-4 h-4" /> SEEN <span className="text-xs opacity-65">[S]</span>
               </button>
               <button
                 type="button"
                 onClick={() => commitAnswer('new')}
-                className="py-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 hover:bg-amber-500/25 text-amber-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
+                className="py-3.5 rounded-2xl bg-[#18FFB2]/15 border-2 border-[#18FFB2]/50 border-b-4 border-b-[#18FFB2]/70 hover:bg-[#18FFB2]/25 active:translate-y-0.5 text-emerald-200 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
               >
-                NEW <span className="text-xs opacity-60">[N]</span> <ArrowRight className="w-4 h-4" />
+                NEW <span className="text-xs opacity-65">[N]</span> <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
