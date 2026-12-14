@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Layers, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { RadarChart } from '../components/RadarChart';
 import { AimTrainerGame } from '../games/AimTrainerGame';
 import { ChimpTestGame } from '../games/ChimpTestGame';
@@ -69,7 +69,7 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
       setAllResults((prev) => [...prev, submitted]);
       await onRunRecorded();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed saving sprint leg');
+      setError(err instanceof Error ? err.message : 'Failed saving combine leg');
     } finally {
       setSubmitting(false);
     }
@@ -117,80 +117,79 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
       : 0;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="surface-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.1]">
         <div>
-          <div className="text-xs font-bold uppercase tracking-widest text-cyan-300 inline-flex items-center gap-1.5">
-            <Layers className="w-4 h-4" /> Cognitive Brain Sprint
+          <div className="font-mono-tabular font-bold text-sm tracking-[0.2em] text-white uppercase">
+            HUMAN BENCHMARK COMBINE
           </div>
-          <h1 className="font-display font-extrabold text-2xl text-white mt-0.5">
-            5-Stage Human Benchmark Combine
-          </h1>
+          <div className="font-mono-tabular text-xs text-zinc-500">
+            5-Stage Cognitive Gauntlet
+          </div>
         </div>
-        <span className="text-xs font-mono-tabular text-zinc-400">
+        <span className="font-mono-tabular text-xs text-zinc-400">
           Stage {Math.min(allResults.length + (legResult ? 0 : 1), SPRINT_ORDER.length)} / {SPRINT_ORDER.length}
         </span>
       </div>
 
-      {/* Step Indicator */}
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-1.5">
         {SPRINT_ORDER.map((gid, idx) => {
           const done = idx < allResults.length && (!legResult || idx < step);
           const active = idx === step && !finished;
           return (
             <div
               key={gid}
-              className={`rounded-xl px-2.5 py-2 border text-center text-xs font-semibold transition truncate ${
+              className={`py-1.5 px-2 border rounded-[3px] text-center font-mono-tabular text-[11px] truncate transition ${
                 done
-                  ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
+                  ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
                   : active
-                  ? 'bg-white/[0.1] border-cyan-300 text-white'
-                  : 'bg-white/[0.02] border-white/[0.06] text-zinc-500'
+                  ? 'bg-[#28DCFF]/10 border-[#28DCFF] text-white font-semibold'
+                  : 'bg-transparent border-white/[0.1] text-zinc-500'
               }`}
             >
-              {idx + 1}. {displayTitle(gid)}
+              {idx + 1}. {displayTitle(gid).split(' ')[0]}
             </div>
           );
         })}
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-sm text-rose-200">
+        <div className="p-3 rounded-[3px] bg-rose-500/15 border border-rose-500/35 text-xs font-mono-tabular text-rose-200">
           {error}
         </div>
       )}
 
       {finished && finalNeuro ? (
-        <div className="surface-card rounded-3xl p-6 sm:p-8 space-y-6 animate-pop-in">
+        <div className="surface-card rounded-[4px] p-6 sm:p-8 space-y-6 animate-pop-in">
           <div className="grid md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-7 space-y-4">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-300">
-                <Sparkles className="w-4 h-4" /> Brain Sprint Complete
+              <div className="font-mono-tabular text-xs uppercase tracking-widest text-[#28DCFF]">
+                Combine Complete
               </div>
               <div>
-                <div className="text-5xl font-display font-extrabold font-mono-tabular text-white">
+                <div className="text-5xl font-mono-tabular font-bold text-white">
                   {sprintMean.toFixed(1)}
-                  <span className="text-base text-zinc-400 font-normal"> / 100 Sprint Avg</span>
+                  <span className="text-sm text-zinc-500 font-normal"> / 100</span>
                 </div>
-                <div className="text-sm text-cyan-300 font-semibold mt-1">
-                  Updated Neuro-Index: <span className="font-mono-tabular font-bold">{finalNeuro.neuro_index}</span> ({finalNeuro.tier})
+                <div className="text-xs font-mono-tabular text-zinc-300 mt-1">
+                  Neuro-Index: <span className="text-[#28DCFF] font-bold">{finalNeuro.neuro_index}</span> ({finalNeuro.tier})
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {allResults.map((r) => {
                   const g = games.find((item) => item.id === r.game_id);
                   return (
                     <div
                       key={r.run_id}
-                      className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07] text-sm"
+                      className="flex items-center justify-between px-3 py-2 border border-white/[0.08] bg-[#0C0F14] rounded-[3px] text-xs font-mono-tabular"
                     >
-                      <span className="font-medium text-white">{displayTitle(r.game_id)}</span>
-                      <div className="flex items-center gap-3 font-mono-tabular">
-                        <span className="text-zinc-300">
+                      <span className="text-white">{displayTitle(r.game_id)}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-zinc-400">
                           {g ? formatRawMetric(r.raw_value, g.unit) : r.raw_value}
                         </span>
-                        <span className={`px-2 py-0.5 rounded border text-xs font-bold ${rankColor(r.rank_grade)}`}>
+                        <span className={`px-1.5 py-0.5 border rounded-[2px] font-bold ${rankColor(r.rank_grade)}`}>
                           {r.rank_grade}
                         </span>
                       </div>
@@ -201,53 +200,53 @@ export function CombinePage({ games, onRunRecorded, onNavigate }: CombinePagePro
             </div>
 
             <div className="md:col-span-5">
-              <RadarChart pillars={finalNeuro.pillars} size={260} />
+              <RadarChart pillars={finalNeuro.pillars} size={250} />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               onClick={restartSprint}
-              className="px-6 py-3 rounded-xl bg-cyan-400 text-zinc-950 font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+              className="px-6 py-2.5 btn-primary text-xs inline-flex items-center gap-2 cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" /> Run Another Sprint
+              <RotateCcw className="w-3.5 h-3.5" /> Run Again
             </button>
             <button
               onClick={() => onNavigate('/profile')}
-              className="px-5 py-3 rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-sm font-semibold text-white inline-flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 btn-outline text-xs inline-flex items-center gap-2 cursor-pointer"
             >
-              Full Neuro Profile <ArrowRight className="w-4 h-4" />
+              Profile <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       ) : legResult && currentGame ? (
-        <div className="surface-card rounded-3xl p-7 text-center space-y-5 animate-pop-in">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300">
+        <div className="surface-card rounded-[4px] p-8 text-center space-y-5 animate-pop-in">
+          <div className="inline-flex items-center gap-2 font-mono-tabular text-xs uppercase tracking-widest text-emerald-300">
             <CheckCircle2 className="w-4 h-4" /> Stage {step + 1} Recorded
           </div>
           <div>
-            <h2 className="font-display font-bold text-xl text-zinc-300">{displayTitle(currentGame)}</h2>
-            <div className="text-5xl font-display font-extrabold font-mono-tabular text-white mt-2">
+            <h2 className="font-mono-tabular text-sm text-zinc-400">{displayTitle(currentGame)}</h2>
+            <div className="text-5xl font-mono-tabular font-bold text-white mt-2">
               {formatRawMetric(legResult.raw_value, currentGame.unit)}
             </div>
-            <div className="text-sm text-emerald-300 font-mono-tabular mt-1">
-              Top {Math.max(0.1, 100 - legResult.percentile).toFixed(1)}% • Grade {legResult.rank_grade}
+            <div className="text-xs font-mono-tabular text-[#28DCFF] mt-1">
+              Top {Math.max(0.1, 100 - legResult.percentile).toFixed(1)}% · Grade {legResult.rank_grade}
             </div>
           </div>
 
           <button
             onClick={advanceStep}
-            className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-zinc-950 font-bold text-sm inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-cyan-500/20"
+            className="px-7 py-3 btn-primary text-xs inline-flex items-center gap-2 cursor-pointer"
           >
             {step + 1 < SPRINT_ORDER.length
-              ? `Next Stage: ${displayTitle(SPRINT_ORDER[step + 1])}`
-              : 'Reveal Final Brain Report'}
+              ? `Next: ${displayTitle(SPRINT_ORDER[step + 1])}`
+              : 'View Final Report'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       ) : submitting ? (
-        <div className="surface-card rounded-3xl p-12 text-center text-cyan-300 font-semibold">
-          Saving stage telemetry...
+        <div className="surface-card rounded-[4px] p-12 text-center font-mono-tabular text-xs text-[#28DCFF]">
+          Recording telemetry...
         </div>
       ) : (
         renderLegGame()

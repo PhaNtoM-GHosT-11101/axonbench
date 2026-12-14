@@ -18,7 +18,17 @@ interface Props {
   dailyFinalStep?: boolean;
 }
 
-function generateSplitSpec(): SplitSpec {
+type Difficulty = 'normal' | 'hard' | 'extreme';
+
+function generateSplitSpec(diff: Difficulty = 'normal'): SplitSpec {
+  if (diff === 'extreme' || diff === 'hard') {
+    const raw = Math.round((12 + Math.random() * 76) * 10) / 10;
+    return {
+      target_pct: raw,
+      ratio_label: `${raw.toFixed(1)}%`,
+      inverted_orientation: Math.random() > 0.5,
+    };
+  }
   const pcts = [17, 23, 28, 34, 38, 42, 62, 67, 73, 79, 84];
   const target = pcts[Math.floor(Math.random() * pcts.length)];
   return {
@@ -36,6 +46,7 @@ export function PerceptSplitGame({
   dailyFinalStep,
 }: Props) {
   const isDaily = Boolean(dailySpec);
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const [phase, setPhase] = useState<'idle' | 'active' | 'reveal'>(isDaily ? 'active' : 'idle');
   const [spec, setSpec] = useState<SplitSpec>(() => dailySpec ?? generateSplitSpec());
   const [guessPct, setGuessPct] = useState<number>(50);
@@ -76,7 +87,7 @@ export function PerceptSplitGame({
     soundEngine.tick(760);
     if (onBeginRun) await onBeginRun();
     runStartRef.current = performance.now();
-    setSpec(generateSplitSpec());
+    setSpec(generateSplitSpec(difficulty));
     setGuessPct(50);
     setScore(null);
     setPhase('active');
@@ -114,24 +125,40 @@ export function PerceptSplitGame({
   };
 
   return (
-    <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col justify-center">
+    <div className="rounded-[4px] arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col justify-center">
       {phase === 'idle' ? (
         <div className="text-center space-y-4">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
-            <Scissors className="w-8 h-8" />
+          <div className="w-12 h-12 mx-auto rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
+            <Scissors className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="font-display font-extrabold text-3xl text-white">Laser Caliper Split</h3>
-            <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-              Drag the laser blade across an unmarked titanium bar to slice it at the exact target proportion.
+            <h3 className="font-mono-tabular font-bold text-2xl text-white">Line Split</h3>
+            <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+              Drag the divider onto an unmarked span at the exact requested percentage.
             </p>
+          </div>
+          <div className="flex items-center justify-center gap-1.5">
+            {(['normal', 'hard', 'extreme'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDifficulty(d)}
+                className={`px-3 py-1 rounded-[3px] text-[11px] font-mono-tabular uppercase border cursor-pointer ${
+                  difficulty === d
+                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10 font-bold'
+                    : 'border-white/[0.12] text-zinc-500 hover:text-zinc-200'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
           </div>
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-3 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-500/25 cursor-pointer hover:brightness-105"
+            className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
           >
-            Launch Caliper
+            Start Split
           </button>
         </div>
       ) : (
@@ -186,9 +213,9 @@ export function PerceptSplitGame({
             <button
               type="button"
               onClick={lockSplit}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-zinc-950 font-bold text-sm cursor-pointer hover:brightness-105"
+              className="w-full py-2.5 btn-primary text-xs cursor-pointer"
             >
-              Lock Laser Blade
+              Lock Split
             </button>
           )}
 
@@ -201,7 +228,7 @@ export function PerceptSplitGame({
                 </div>
                 <div>
                   <span className="text-zinc-400 text-xs block">Target</span>
-                  <span className="text-emerald-300 font-bold text-lg">{spec.target_pct}%</span>
+                  <span className="text-emerald-300 font-bold text-lg">{spec.ratio_label}</span>
                 </div>
                 <div>
                   <span className="text-zinc-400 text-xs block">Precision</span>
@@ -213,9 +240,9 @@ export function PerceptSplitGame({
                 <button
                   type="button"
                   onClick={() => onDailyAnswer(guessPct)}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+                  className="px-6 py-2.5 btn-primary text-xs inline-flex items-center gap-2 cursor-pointer"
                 >
-                  {dailyFinalStep ? 'Finish Gauntlet' : 'Next Round'} <ArrowRight className="w-4 h-4" />
+                  {dailyFinalStep ? 'Finish Daily' : 'Next Round'} <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>

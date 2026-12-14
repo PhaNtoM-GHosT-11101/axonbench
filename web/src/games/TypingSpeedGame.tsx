@@ -160,7 +160,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
 
       <div
         onClick={() => hiddenInputRef.current?.focus()}
-        className="relative rounded-3xl arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
+        className="relative rounded-[4px] arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
       >
         <input
           ref={hiddenInputRef}

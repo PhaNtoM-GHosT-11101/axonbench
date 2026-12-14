@@ -124,19 +124,19 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.1]">
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate('/')}
-            className="p-2.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] text-zinc-300 cursor-pointer"
+            className="p-2 rounded-[3px] border border-white/[0.15] hover:border-white/40 text-zinc-300 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="font-display font-extrabold text-2xl text-white">{meta.plainTitle}</h1>
-              <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${meta.badgeClass}`}>
+              <h1 className="font-mono-tabular font-bold text-lg text-white">{meta.plainTitle}</h1>
+              <span className={`text-[10px] font-mono-tabular uppercase tracking-widest px-1.5 py-0.5 rounded-[2px] border ${meta.badgeClass}`}>
                 {meta.codename}
               </span>
             </div>
@@ -144,26 +144,24 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
           </div>
         </div>
 
-        <div className="text-right text-xs">
-          <div className="text-zinc-500">
-            {game.personal_best ? 'Personal Best' : 'Global Median'}
-          </div>
-          <div className="font-mono-tabular font-bold text-emerald-300 text-sm">
+        <div className="text-right text-xs font-mono-tabular">
+          <div className="text-zinc-500">{game.personal_best ? 'Personal Best' : 'Global Median'}</div>
+          <div className="font-bold text-[#28DCFF] text-sm">
             {game.personal_best
               ? formatRawMetric(game.personal_best.best_raw_value, game.unit)
               : dist
               ? `${dist.median} ${game.unit}`
-              : 'Not Set'}
+              : '—'}
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-sm text-rose-200 flex items-center justify-between">
+        <div className="p-3 rounded-[3px] bg-rose-500/15 border border-rose-500/40 text-xs font-mono-tabular text-rose-200 flex items-center justify-between">
           <span>{error}</span>
           <button
             onClick={handleRetry}
-            className="px-3 py-1 rounded-lg bg-rose-500 text-white text-xs font-bold cursor-pointer"
+            className="px-3 py-1 rounded-[2px] bg-rose-500 text-white font-bold cursor-pointer"
           >
             Reset
           </button>
@@ -171,7 +169,7 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
       )}
 
       {submitting ? (
-        <div className="surface-card rounded-3xl p-12 text-center text-cyan-300 font-semibold">
+        <div className="surface-card rounded-[4px] p-12 text-center font-mono-tabular text-xs text-[#28DCFF]">
           Recording verified telemetry...
         </div>
       ) : result ? (
@@ -186,16 +184,16 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
         renderGame()
       )}
 
-      {/* Quick Discipline Switcher Strip */}
+      {/* Minimal Architectural Discipline Switcher */}
       <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
         {allGames.map((item) => (
           <button
             key={item.id}
             onClick={() => onNavigate(`/play/${item.slug}`)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
+            className={`px-2.5 py-1 rounded-[3px] text-[11px] font-mono-tabular border transition cursor-pointer ${
               item.id === game.id
-                ? 'bg-white/[0.12] border-white/25 text-white'
-                : 'bg-white/[0.02] border-white/[0.06] text-zinc-400 hover:text-white'
+                ? 'bg-[#28DCFF]/15 border-[#28DCFF] text-[#28DCFF] font-semibold'
+                : 'bg-transparent border-white/[0.1] text-zinc-400 hover:border-white/30 hover:text-white'
             }`}
           >
             {displayTitle(item)}

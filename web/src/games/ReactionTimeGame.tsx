@@ -189,14 +189,14 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         ref={stageRef}
         type="button"
         onPointerDown={(e) => handleAction(e)}
-        className={`relative w-full h-[410px] rounded-3xl overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-6 select-none cursor-pointer ${
+        className={`relative w-full h-[410px] rounded-[4px] overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-6 select-none cursor-pointer ${
           phase === 'go'
-            ? 'bg-gradient-to-br from-emerald-400 to-cyan-400 border-2 border-white shadow-[0_0_90px_rgba(0,229,155,0.45)]'
+            ? 'bg-emerald-400 border-2 border-white'
             : phase === 'charging'
-            ? 'bg-[#170B12] border border-rose-500/40 shadow-[inset_0_0_80px_rgba(244,63,94,0.18)]'
+            ? 'bg-[#170B12] border border-rose-500/45'
             : phase === 'false_start'
             ? 'bg-[#221409] border border-amber-400/50 animate-shake'
-            : 'arena-stage hover:border-cyan-400/40'
+            : 'arena-stage hover:border-[#28DCFF]/60'
         }`}
       >
         {ripple && (
@@ -231,19 +231,19 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
 
         {phase === 'idle' && (
           <div className="text-center space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300 animate-pulse-glow">
-              <Zap className="w-8 h-8" />
+            <div className="w-12 h-12 mx-auto rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
+              <Zap className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white tracking-tight">
-                Reaction Time Gantry
+              <h3 className="font-mono-tabular font-bold text-2xl text-white tracking-tight">
+                Reaction Time
               </h3>
-              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-                5 lights charge, then silence. Trigger the moment the stage explodes green.
+              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+                5 gantry lights charge, then hold. Strike the instant the stage turns green.
               </p>
             </div>
-            <span className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-cyan-400 text-zinc-950 font-bold text-sm shadow-lg shadow-cyan-500/25">
-              Tap Anywhere or Press Space
+            <span className="inline-flex items-center gap-2 px-6 py-2.5 btn-primary text-xs">
+              Click or Press Space
             </span>
           </div>
         )}

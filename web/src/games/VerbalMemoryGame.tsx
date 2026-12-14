@@ -131,27 +131,27 @@ export function VerbalMemoryGame({ onBeginRun, onComplete }: Props) {
         </div>
       </div>
 
-      <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center overflow-hidden">
+      <div className="rounded-[4px] arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center overflow-hidden">
         {phase === 'idle' ? (
           <div className="text-center space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-amber-300">
-              <BookOpen className="w-8 h-8" />
+            <div className="w-12 h-12 mx-auto rounded-[4px] bg-amber-500/10 border border-amber-400/35 flex items-center justify-center text-amber-300">
+              <BookOpen className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white">Lexicon Swipe Deck</h3>
-              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-                Drag cards <span className="text-violet-300 font-semibold">← SEEN</span> or{' '}
-                <span className="text-amber-300 font-semibold">NEW →</span>, or flick using{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular text-xs">S</kbd> /{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular text-xs">N</kbd>.
+              <h3 className="font-mono-tabular font-bold text-2xl text-white">Verbal Memory</h3>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+                Swipe cards <span className="text-violet-300 font-semibold">← SEEN</span> or{' '}
+                <span className="text-amber-300 font-semibold">NEW →</span> (or press{' '}
+                <kbd className="px-1.5 py-0.5 rounded-[2px] bg-white/10 font-mono-tabular">S</kbd> /{' '}
+                <kbd className="px-1.5 py-0.5 rounded-[2px] bg-white/10 font-mono-tabular">N</kbd>).
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-3 rounded-xl bg-amber-400 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/25 cursor-pointer hover:brightness-105 transition"
+              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
             >
-              Deal Word Deck
+              Start Verbal Memory
             </button>
           </div>
         ) : (

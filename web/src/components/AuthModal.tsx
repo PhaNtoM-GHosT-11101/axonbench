@@ -38,8 +38,8 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-      <div className="glass-panel w-full max-w-md rounded-2xl p-6 animate-pop-in relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+      <div className="surface-card w-full max-w-md rounded-[4px] p-6 animate-pop-in relative">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
@@ -137,7 +137,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-bold text-sm hover:opacity-95 disabled:opacity-50 transition cursor-pointer"
+            className="w-full py-2.5 btn-primary text-xs disabled:opacity-50 cursor-pointer"
           >
             {loading
               ? 'Securing session...'

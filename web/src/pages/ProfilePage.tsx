@@ -27,7 +27,7 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
 
   if (loading) {
     return (
-      <div className="surface-card rounded-3xl p-12 text-center text-zinc-400">
+      <div className="max-w-4xl mx-auto surface-card rounded-[4px] p-12 text-center font-mono-tabular text-xs text-zinc-400">
         Loading neural telemetry profile...
       </div>
     );
@@ -35,13 +35,10 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
 
   if (!profile) {
     return (
-      <div className="surface-card rounded-3xl p-12 text-center space-y-3">
-        <p className="text-zinc-300">Complete any discipline to build your Neuro Profile.</p>
-        <button
-          onClick={() => onNavigate('/')}
-          className="px-5 py-2.5 rounded-xl bg-cyan-400 text-zinc-950 font-bold text-sm cursor-pointer"
-        >
-          Open Arcade
+      <div className="max-w-2xl mx-auto surface-card rounded-[4px] p-12 text-center space-y-4">
+        <p className="text-sm text-zinc-300">Complete any benchmark to initialize your profile.</p>
+        <button onClick={() => onNavigate('/')} className="px-5 py-2.5 btn-primary text-xs cursor-pointer">
+          Back Home
         </button>
       </div>
     );
@@ -51,95 +48,89 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
   const gameLookup = new Map(games.map((g) => [g.id, g]));
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="surface-card rounded-3xl p-6 sm:p-8 grid lg:grid-cols-12 gap-6 items-center">
+    <div className="max-w-5xl mx-auto space-y-5">
+      <div className="surface-card rounded-[4px] p-6 grid lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center gap-3">
             <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center border border-white/15"
-              style={{ backgroundColor: `hsla(${profile.user.avatar_hue}, 70%, 50%, 0.2)` }}
+              className="w-12 h-12 rounded-[4px] flex items-center justify-center border border-white/15"
+              style={{ backgroundColor: `hsla(${profile.user.avatar_hue}, 70%, 50%, 0.18)` }}
             >
-              <User className="w-7 h-7 text-white" />
+              <User className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="font-display font-extrabold text-2xl text-white">
+              <h1 className="font-mono-tabular font-bold text-xl text-white">
                 {profile.user.display_name}
               </h1>
-              <div className="text-xs text-zinc-400 font-mono-tabular">
-                {profile.user.username ? `@${profile.user.username}` : 'Guest Session (Saved Locally)'}
+              <div className="text-xs text-zinc-500 font-mono-tabular">
+                {profile.user.username ? `@${profile.user.username}` : 'Guest Session'}
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5">
-              <div className="text-[11px] text-zinc-400">Neuro-Index</div>
-              <div className="text-2xl font-display font-extrabold font-mono-tabular text-cyan-300">
+          <div className="grid grid-cols-3 gap-2.5 font-mono-tabular">
+            <div className="rounded-[3px] bg-[#0C0F14] border border-white/[0.09] p-3">
+              <div className="text-[10px] uppercase text-zinc-500">Neuro-Index</div>
+              <div className="text-2xl font-bold text-[#28DCFF]">
                 {profile.neuro_profile.neuro_index}
               </div>
-              <div className="text-xs text-emerald-300 font-semibold">{profile.neuro_profile.tier}</div>
+              <div className="text-xs text-emerald-300">{profile.neuro_profile.tier}</div>
             </div>
 
-            <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5">
-              <div className="text-[11px] text-zinc-400">Daily Streak</div>
-              <div className="text-2xl font-display font-extrabold font-mono-tabular text-amber-300 flex items-center gap-1.5">
-                <Flame className="w-5 h-5" /> {profile.current_streak}d
+            <div className="rounded-[3px] bg-[#0C0F14] border border-white/[0.09] p-3">
+              <div className="text-[10px] uppercase text-zinc-500">Daily Streak</div>
+              <div className="text-2xl font-bold text-amber-300 flex items-center gap-1">
+                <Flame className="w-4 h-4" /> {profile.current_streak}d
               </div>
-              <div className="text-xs text-zinc-400">Best {profile.longest_streak}d</div>
+              <div className="text-xs text-zinc-500">Best {profile.longest_streak}d</div>
             </div>
 
-            <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5">
-              <div className="text-[11px] text-zinc-400">Disciplines</div>
-              <div className="text-2xl font-display font-extrabold font-mono-tabular text-white">
+            <div className="rounded-[3px] bg-[#0C0F14] border border-white/[0.09] p-3">
+              <div className="text-[10px] uppercase text-zinc-500">Completed</div>
+              <div className="text-2xl font-bold text-white">
                 {profile.neuro_profile.disciplines_completed}/13
               </div>
-              <div className="text-xs text-zinc-400">{profile.total_daily_completed} dailies</div>
+              <div className="text-xs text-zinc-500">{profile.total_daily_completed} dailies</div>
             </div>
           </div>
 
           {profile.user.is_guest && (
             <button
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 hover:bg-amber-400/30 text-xs font-bold cursor-pointer transition"
+              className="inline-flex items-center gap-2 px-4 py-2 btn-outline text-xs border-amber-400/40 text-amber-200 cursor-pointer"
             >
-              <ShieldCheck className="w-4 h-4" /> Claim Username to Preserve Stats Forever
+              <ShieldCheck className="w-4 h-4" /> Save Account Handle
             </button>
           )}
         </div>
 
         <div className="lg:col-span-5">
-          <RadarChart pillars={profile.neuro_profile.pillars} size={270} />
+          <RadarChart pillars={profile.neuro_profile.pillars} size={250} />
         </div>
       </div>
 
-      <div className="surface-card rounded-3xl p-6 space-y-4">
-        <h2 className="font-display font-bold text-lg text-white flex items-center gap-2">
-          <Trophy className="w-5 h-5 text-amber-300" /> Personal Bests
+      <div className="surface-card rounded-[4px] p-5 space-y-3">
+        <h2 className="font-mono-tabular font-bold text-xs uppercase tracking-widest text-white flex items-center gap-2">
+          <Trophy className="w-4 h-4 text-amber-300" /> Personal Bests
         </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {games.map((g) => {
             const pb = bestMap.get(g.id);
             return (
               <button
                 key={g.id}
                 onClick={() => onNavigate(`/play/${g.slug}`)}
-                className="text-left rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] p-3.5 flex items-center justify-between transition cursor-pointer"
+                className="text-left rounded-[3px] bg-[#0C0F14] hover:border-white/30 border border-white/[0.09] p-3 flex items-center justify-between transition cursor-pointer font-mono-tabular"
               >
                 <div>
-                  <div className="font-semibold text-sm text-white">{displayTitle(g)}</div>
-                  <div className="text-xs text-zinc-400 font-mono-tabular">
-                    {pb ? `${pb.run_count} runs` : 'Unplayed'}
-                  </div>
+                  <div className="font-semibold text-xs text-white">{displayTitle(g)}</div>
+                  <div className="text-[11px] text-zinc-500">{pb ? `${pb.run_count} runs` : 'Unplayed'}</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-mono-tabular font-bold text-sm text-cyan-300">
+                  <div className="font-bold text-xs text-[#28DCFF]">
                     {pb ? formatRawMetric(pb.best_raw_value, g.unit) : '—'}
                   </div>
-                  {pb && (
-                    <div className="text-[11px] font-mono-tabular text-emerald-300">
-                      {pb.best_normalized_score.toFixed(1)} pts
-                    </div>
-                  )}
+                  {pb && <div className="text-[10px] text-emerald-300">{pb.best_normalized_score.toFixed(1)} pts</div>}
                 </div>
               </button>
             );
@@ -148,15 +139,17 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
       </div>
 
       {profile.recent_runs.length > 0 && (
-        <div className="surface-card rounded-3xl p-6 space-y-4">
-          <h2 className="font-display font-bold text-lg text-white">Recent Runs</h2>
+        <div className="surface-card rounded-[4px] p-5 space-y-3">
+          <h2 className="font-mono-tabular font-bold text-xs uppercase tracking-widest text-white">
+            Recent Telemetry
+          </h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs font-mono-tabular">
               <thead>
-                <tr className="text-left text-xs text-zinc-400 border-b border-white/[0.08]">
+                <tr className="text-left text-zinc-500 border-b border-white/[0.08]">
                   <th className="pb-2">Discipline</th>
                   <th className="pb-2">Mode</th>
-                  <th className="pb-2 text-right">Result</th>
+                  <th className="pb-2 text-right">Metric</th>
                   <th className="pb-2 text-right">Score</th>
                   <th className="pb-2 text-right">Percentile</th>
                 </tr>
@@ -166,16 +159,16 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
                   const g = gameLookup.get(run.game_id);
                   return (
                     <tr key={run.id}>
-                      <td className="py-2.5 font-medium text-white">{displayTitle(run.game_id)}</td>
-                      <td className="py-2.5 text-xs uppercase text-zinc-400">{run.mode}</td>
-                      <td className="py-2.5 text-right font-mono-tabular text-zinc-200">
+                      <td className="py-2 text-white">{displayTitle(run.game_id)}</td>
+                      <td className="py-2 uppercase text-zinc-500">{run.mode}</td>
+                      <td className="py-2 text-right text-zinc-300">
                         {g ? formatRawMetric(run.raw_value, g.unit) : run.raw_value}
                       </td>
-                      <td className="py-2.5 text-right font-mono-tabular font-bold text-cyan-300">
+                      <td className="py-2 text-right font-bold text-[#28DCFF]">
                         {run.normalized_score.toFixed(1)}
                       </td>
-                      <td className="py-2.5 text-right font-mono-tabular">
-                        <span className={`px-2 py-0.5 rounded border text-xs ${rankColor(run.normalized_score >= 92 ? 'S' : run.normalized_score >= 84 ? 'A' : 'B')}`}>
+                      <td className="py-2 text-right">
+                        <span className={`px-1.5 py-0.5 rounded-[2px] border ${rankColor(run.normalized_score >= 92 ? 'S' : run.normalized_score >= 84 ? 'A' : 'B')}`}>
                           {run.percentile.toFixed(1)}th
                         </span>
                       </td>

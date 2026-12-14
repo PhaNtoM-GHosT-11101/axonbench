@@ -154,28 +154,28 @@ export function SequenceMemoryGame({ onBeginRun, onComplete }: Props) {
       </div>
 
       <div
-        className={`rounded-3xl arena-stage p-6 sm:p-10 flex flex-col items-center justify-center min-h-[410px] transition-colors ${
-          phase === 'input' ? 'border-violet-400/35' : ''
+        className={`rounded-[4px] arena-stage p-6 sm:p-10 flex flex-col items-center justify-center min-h-[410px] transition-colors ${
+          phase === 'input' ? 'border-[#28DCFF]/50' : ''
         }`}
       >
         {phase === 'idle' ? (
           <div className="text-center space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300">
-              <Grid3X3 className="w-8 h-8" />
+            <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">
+              <Grid3X3 className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white">Harmonic Pad Synth</h3>
-              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-                Each pad sings a unique pentatonic pitch. Echo the sequence by clicking or pressing keys{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-tabular text-xs">1–9</kbd>.
+              <h3 className="font-mono-tabular font-bold text-2xl text-white">Sequence Memory</h3>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+                Watch and hear the lit pads, then echo the sequence (clicks or keys{' '}
+                <kbd className="px-1.5 py-0.5 rounded-[2px] bg-white/10 font-mono-tabular">1–9</kbd>).
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-3 rounded-xl bg-violet-400 text-zinc-950 font-bold text-sm shadow-lg shadow-violet-500/25 cursor-pointer hover:brightness-105 transition"
+              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
             >
-              Begin Sequence
+              Start Sequence
             </button>
           </div>
         ) : (

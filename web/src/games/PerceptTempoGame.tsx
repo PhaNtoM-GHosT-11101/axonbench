@@ -18,10 +18,12 @@ interface Props {
   dailyFinalStep?: boolean;
 }
 
-function generateTempoSpec(): TempoSpec {
+type Difficulty = 'normal' | 'hard' | 'extreme';
+
+function generateTempoSpec(diff: Difficulty = 'normal'): TempoSpec {
   return {
-    bpm: Math.floor(78 + Math.random() * 64),
-    cue_beats: 4,
+    bpm: Math.floor((diff === 'extreme' ? 92 : 78) + Math.random() * 64),
+    cue_beats: diff === 'extreme' ? 2 : diff === 'hard' ? 3 : 4,
     blind_beats: 4,
   };
 }
@@ -34,6 +36,7 @@ export function PerceptTempoGame({
   dailyFinalStep,
 }: Props) {
   const isDaily = Boolean(dailySpec);
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const [phase, setPhase] = useState<'idle' | 'cue' | 'tap' | 'reveal'>(isDaily ? 'cue' : 'idle');
   const [spec, setSpec] = useState<TempoSpec>(() => dailySpec ?? generateTempoSpec());
   const [cuePulse, setCuePulse] = useState(0);
@@ -88,7 +91,7 @@ export function PerceptTempoGame({
     soundEngine.tick(760);
     if (onBeginRun) await onBeginRun();
     runStartRef.current = performance.now();
-    const next = generateTempoSpec();
+    const next = generateTempoSpec(difficulty);
     setSpec(next);
     setScore(null);
     runCueSequence(next);
@@ -149,22 +152,38 @@ export function PerceptTempoGame({
       : 0;
 
   return (
-    <div className="rounded-3xl arena-stage p-6 sm:p-9 min-h-[410px] flex flex-col items-center justify-center">
+    <div className="rounded-[4px] arena-stage p-6 sm:p-9 min-h-[410px] flex flex-col items-center justify-center">
       {phase === 'idle' && (
         <div className="text-center space-y-4">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
-            <Radio className="w-8 h-8" />
+          <div className="w-12 h-12 mx-auto rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
+            <Radio className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="font-display font-extrabold text-3xl text-white">Pulse Radar</h3>
-            <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-              Absorb 4 sonic sonar pulses, then continue tapping the exact steady beat silently for {neededTaps} taps.
+            <h3 className="font-mono-tabular font-bold text-2xl text-white">Beat Tempo</h3>
+            <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+              Absorb the reference beats, then continue tapping the exact steady rhythm silently.
             </p>
+          </div>
+          <div className="flex items-center justify-center gap-1.5">
+            {(['normal', 'hard', 'extreme'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDifficulty(d)}
+                className={`px-3 py-1 rounded-[3px] text-[11px] font-mono-tabular uppercase border cursor-pointer ${
+                  difficulty === d
+                    ? 'border-[#28DCFF] text-[#28DCFF] bg-[#28DCFF]/10 font-bold'
+                    : 'border-white/[0.12] text-zinc-500 hover:text-zinc-200'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
           </div>
           <button
             type="button"
             onClick={() => void startStandalone()}
-            className="px-7 py-3 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-500/25 cursor-pointer hover:brightness-105"
+            className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
           >
             Start Metronome
           </button>
@@ -271,9 +290,9 @@ export function PerceptTempoGame({
             <button
               type="button"
               onClick={() => onDailyAnswer(intervals)}
-              className="px-7 py-3 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+              className="px-7 py-2.5 btn-primary text-xs inline-flex items-center gap-2 cursor-pointer"
             >
-              {dailyFinalStep ? 'Finish Gauntlet' : 'Next Round'} <ArrowRight className="w-4 h-4" />
+              {dailyFinalStep ? 'Finish Daily' : 'Next Round'} <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
         </div>

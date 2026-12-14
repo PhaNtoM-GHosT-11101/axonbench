@@ -104,25 +104,25 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
         </div>
       </div>
 
-      <div className="rounded-3xl arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-center">
+      <div className="rounded-[4px] arena-stage p-5 sm:p-7 min-h-[410px] flex flex-col justify-center">
         {phase === 'idle' ? (
           <div className="text-center space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300">
-              <Brain className="w-8 h-8" />
+            <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">
+              <Brain className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white">Primate Recall</h3>
-              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-                Tap nodes in ascending order (<span className="text-white font-semibold">1, 2, 3...</span>).
-                All remaining nodes snap hidden the instant you tap <span className="text-violet-300 font-semibold">1</span>.
+              <h3 className="font-mono-tabular font-bold text-2xl text-white">Chimp Test</h3>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+                Tap squares in order (<span className="text-white font-semibold">1, 2, 3...</span>).
+                Remaining numbers conceal once you tap 1.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-3 rounded-xl bg-violet-400 text-zinc-950 font-bold text-sm shadow-lg shadow-violet-500/25 cursor-pointer hover:brightness-105 transition"
+              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
             >
-              Launch Chimp Grid
+              Start Chimp Test
             </button>
           </div>
         ) : (

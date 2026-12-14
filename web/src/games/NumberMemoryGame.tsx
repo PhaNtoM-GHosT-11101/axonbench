@@ -111,24 +111,24 @@ export function NumberMemoryGame({ onBeginRun, onComplete }: Props) {
         </span>
       </div>
 
-      <div className="rounded-3xl arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center">
+      <div className="rounded-[4px] arena-stage p-6 sm:p-10 min-h-[410px] flex flex-col items-center justify-center">
         {phase === 'idle' && (
           <div className="text-center space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300">
-              <Hash className="w-8 h-8" />
+            <div className="w-12 h-12 mx-auto rounded-[4px] bg-violet-500/10 border border-violet-400/35 flex items-center justify-center text-violet-300">
+              <Hash className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white">Optical Vault Decoder</h3>
-              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-                Memorize the sequence before the laser gauge burns out, then key it straight in.
+              <h3 className="font-mono-tabular font-bold text-2xl text-white">Number Memory</h3>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+                Recall increasingly long digit strings before the timer expires.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void startGame()}
-              className="px-7 py-3 rounded-xl bg-violet-400 text-zinc-950 font-bold text-sm shadow-lg shadow-violet-500/25 cursor-pointer hover:brightness-105 transition"
+              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
             >
-              Start Vault Sequence
+              Start Number Memory
             </button>
           </div>
         )}

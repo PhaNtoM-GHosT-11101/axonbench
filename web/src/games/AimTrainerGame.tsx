@@ -254,25 +254,25 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
 
       <div
         ref={wrapRef}
-        className="relative w-full h-[430px] rounded-3xl arena-stage overflow-hidden select-none"
+        className="relative w-full h-[430px] rounded-[4px] arena-stage overflow-hidden select-none"
       >
         {!started ? (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300">
-              <Crosshair className="w-8 h-8" />
+            <div className="w-12 h-12 rounded-[4px] bg-[#28DCFF]/10 border border-[#28DCFF]/35 flex items-center justify-center text-[#28DCFF]">
+              <Crosshair className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-display font-extrabold text-3xl text-white">Kinetic Aim Range</h3>
-              <p className="text-sm text-zinc-400 max-w-md mx-auto mt-1.5">
-                30 luminous targets with shrinking approach rings. Snap accurately—streaks multiply speed feedback.
+              <h3 className="font-mono-tabular font-bold text-2xl text-white">Aim Trainer</h3>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1.5">
+                30 targets with shrinking approach rings. Hit cleanly for streak multipliers.
               </p>
             </div>
             <button
               type="button"
               onPointerDown={() => void startRange()}
-              className="px-7 py-3 rounded-xl bg-cyan-400 text-zinc-950 font-bold text-sm shadow-lg shadow-cyan-500/25 cursor-pointer hover:brightness-105 transition"
+              className="px-7 py-2.5 btn-primary text-xs cursor-pointer"
             >
-              Enter Target Range
+              Start Aim Trainer
             </button>
           </div>
         ) : (
