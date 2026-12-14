@@ -93,37 +93,37 @@ export function LeaderboardPage({ games, publicConfig, onNavigate }: Leaderboard
             <table className="w-full text-xs font-mono-tabular">
               <thead>
                 <tr className="text-left uppercase tracking-wider text-[#FFF6E5]/55 border-b-2 border-[#FFF6E5]/15">
-                  <th className="pb-3">#</th>
-                  <th className="pb-3">Player</th>
-                  <th className="pb-3">Age</th>
-                  <th className="pb-3">Tier</th>
-                  <th className="pb-3 text-right">{selected === 'overall' ? 'Tests' : 'Best'}</th>
-                  <th className="pb-3 text-right">Runs</th>
+                  <th className="pb-3 pr-2">#</th>
+                  <th className="pb-3 pr-2">Player</th>
+                  <th className="pb-3 pr-3">Age</th>
+                  <th className="pb-3 pr-2">Tier</th>
+                  <th className="pb-3 pr-2 hidden sm:table-cell text-right">{selected === 'overall' ? 'Tests' : 'Best'}</th>
+                  <th className="pb-3 pr-2 text-right hidden sm:table-cell">Runs</th>
                   <th className="pb-3 text-right">{selected === 'overall' ? 'Index' : 'Score'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#FFF6E5]/10">
                 {filteredRows.map((r, idx) => (
                   <tr key={`${r.rank}-${r.display_name}`} className="hover:bg-[#FFF6E5]/[0.04]">
-                    <td className="py-3 font-extrabold text-[#D9FF00]">
+                    <td className="py-3 pr-2 font-extrabold text-[#D9FF00]">
                       {bracketFilter === 'ALL' ? r.rank : idx + 1}
                     </td>
-                    <td className="py-3 text-[#FFF6E5] font-semibold">
-                      <div className="flex items-center gap-2">
+                    <td className="py-3 pr-2 text-[#FFF6E5] font-semibold">
+                      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                         <span
-                          className="w-2.5 h-2.5 rounded-full border border-[#0E0D0B]"
+                          className="w-2.5 h-2.5 rounded-full border border-[#0E0D0B] shrink-0"
                           style={{ backgroundColor: `hsl(${r.avatar_hue}, 82%, 62%)` }}
                         />
-                        <span>{r.display_name}</span>
-                        {r.username && <span className="text-[#FFF6E5]/50">@{r.username}</span>}
+                        <span className="truncate max-w-[96px] sm:max-w-none">{r.display_name}</span>
+                        {r.username && <span className="hidden sm:inline text-[#FFF6E5]/50">@{r.username}</span>}
                       </div>
                     </td>
-                    <td className="py-3 text-[#FFF6E5]/70">
+                    <td className="py-3 pr-3 text-[#FFF6E5]/70 whitespace-nowrap">
                       {r.age ? `${r.age}y` : '—'}
                     </td>
-                    <td className="py-3">
+                    <td className="py-3 pr-2">
                       <span
-                        className={`px-2 py-0.5 rounded-md border-2 font-extrabold ${
+                        className={`px-2 py-0.5 rounded-md border-2 font-extrabold whitespace-nowrap ${
                           selected === 'overall'
                             ? 'border-[#0E0D0B] bg-[#3DFFAE] text-[#0E0D0B]'
                             : rankColor(r.tier)
@@ -132,15 +132,15 @@ export function LeaderboardPage({ games, publicConfig, onNavigate }: Leaderboard
                         {r.tier}
                       </span>
                     </td>
-                    <td className="py-3 text-right text-[#FFF6E5]/85">
+                    <td className="py-3 pr-2 hidden sm:table-cell text-right text-[#FFF6E5]/85 whitespace-nowrap">
                       {selected === 'overall'
                         ? `${Math.round(r.raw_value)}/13`
                         : activeGame
                         ? formatRawMetric(r.raw_value, activeGame.unit)
                         : r.raw_value}
                     </td>
-                    <td className="py-3 text-right text-[#FFF6E5]/55">{r.runs}</td>
-                    <td className="py-3 text-right font-extrabold text-[#D9FF00] text-sm">
+                    <td className="py-3 pr-2 text-right text-[#FFF6E5]/55 hidden sm:table-cell">{r.runs}</td>
+                    <td className="py-3 text-right font-extrabold text-[#D9FF00] text-sm whitespace-nowrap">
                       {selected === 'overall' ? Math.round(r.score) : r.score.toFixed(1)}
                     </td>
                   </tr>

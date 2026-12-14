@@ -67,13 +67,17 @@ pub async fn vote_poll(
     let poll_id_str = poll_id.to_string();
 
     let db = state.db.clone();
-    let snapshot = tokio::task::spawn_blocking(move || {
+    let (snapshot, remote_stmts) = tokio::task::spawn_blocking(move || {
         db.with_writer(|conn| {
             cast_poll_vote(conn, &uid, &poll_id_str, &option_id, &bracket)?;
-            load_community_snapshot(conn, Some(&uid))
+            let snap = load_community_snapshot(conn, Some(&uid))?;
+            let stmts = crate::db::remote_upsert_poll_stmts(conn, &poll_id_str, &uid)?;
+            Ok((snap, stmts))
         })
     })
     .await??;
+
+    state.spawn_remote_sync(remote_stmts);
 
     state.emit_pulse(PulseEvent {
         kind: "poll".to_string(),

@@ -50,6 +50,8 @@ export interface UserRecord {
   username: string | null;
   display_name: string;
   age: number | null;
+  email?: string | null;
+  has_google?: boolean;
   avatar_hue: number;
   is_guest: boolean;
   created_at: number;
@@ -330,4 +332,6 @@ export interface PublicAdConfig {
     url: string;
   } | null;
   contact_email: string;
+  google_client_id: string | null;
+  turso_enabled: boolean;
 }

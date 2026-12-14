@@ -221,7 +221,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         ref={stageRef}
         type="button"
         onPointerDown={(e) => handleAction(e)}
-        className={`relative w-full h-[460px] rounded-3xl overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-6 select-none cursor-pointer ${
+        className={`relative w-full h-[360px] sm:h-[460px] rounded-3xl overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-4 sm:p-6 select-none cursor-pointer ${
           phase === 'go' && mode !== 'audio'
             ? 'bg-[#3DFFAE] border-[3px] border-[#0E0D0B] shadow-[8px_8px_0px_#D9FF00]'
             : phase === 'go' && mode === 'audio'

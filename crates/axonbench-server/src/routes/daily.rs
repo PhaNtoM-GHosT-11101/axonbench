@@ -154,10 +154,10 @@ pub async fn submit_daily(
         .map(|r| (r.game_id, r.score, state.record_histogram(r.game_id, r.score)))
         .collect();
 
-    let (current_streak, longest_streak, total_days, daily_percentile, participants_today) =
+    let (current_streak, longest_streak, total_days, daily_percentile, participants_today, remote_stmts) =
         tokio::task::spawn_blocking(move || {
             db.with_writer(|conn| {
-                save_daily_attempt(
+                let attempt = save_daily_attempt(
                     conn,
                     &NewDailyAttemptParams {
                         user_id: &uid,
@@ -169,9 +169,10 @@ pub async fn submit_daily(
                         duration_ms,
                     },
                 )?;
+                let mut stmts = crate::db::remote_upsert_daily_stmts(conn, &attempt.id, &uid)?;
 
                 for (gid, score, pct) in &round_percentiles {
-                    let _ = record_game_run(
+                    if let Ok((rid, _, _)) = record_game_run(
                         conn,
                         &NewRunParams {
                             user_id: &uid,
@@ -182,7 +183,9 @@ pub async fn submit_daily(
                             percentile: *pct,
                             metadata_json: "{}",
                         },
-                    );
+                    ) {
+                        stmts.extend(crate::db::remote_upsert_run_stmts(conn, &rid, &uid, *gid)?);
+                    }
                 }
 
                 let (cur, max, tot) = compute_user_daily_streak(conn, &uid)?;
@@ -202,10 +205,12 @@ pub async fn submit_daily(
                     (((beaten as f64 / participants as f64) * 100.0).clamp(1.0, 99.9) * 10.0).round()
                         / 10.0
                 };
-                Ok((cur, max, tot, pct, participants))
+                Ok((cur, max, tot, pct, participants, stmts))
             })
         })
         .await??;
+
+    state.spawn_remote_sync(remote_stmts);
 
     state.emit_pulse(PulseEvent {
         kind: "daily".to_string(),

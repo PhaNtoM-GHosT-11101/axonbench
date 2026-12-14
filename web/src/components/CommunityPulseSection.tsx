@@ -41,9 +41,9 @@ export function CommunityPulseSection({
   };
 
   return (
-    <section className="grid lg:grid-cols-12 gap-6 items-stretch">
+    <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
       {/* Left: Interactive Live Community Poll */}
-      <div className="lg:col-span-6 rounded-3xl border-[2.5px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-6 shadow-[6px_6px_0px_#D9FF00] flex flex-col justify-between gap-5">
+      <div className="lg:col-span-6 min-w-0 rounded-3xl border-[2.5px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-4 sm:p-6 shadow-[6px_6px_0px_#D9FF00] flex flex-col justify-between gap-5">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0E0D0B] text-[#D9FF00] font-mono-tabular text-[11px] font-extrabold uppercase">
@@ -119,7 +119,7 @@ export function CommunityPulseSection({
       </div>
 
       {/* Right: Age Bracket Benchmarks & Live Runs Feed */}
-      <div className="lg:col-span-6 rounded-3xl border-[2.5px] border-[#0E0D0B] bg-[#181612] text-[#FFF6E5] p-6 shadow-[6px_6px_0px_#FF73E6] flex flex-col justify-between gap-4">
+      <div className="lg:col-span-6 min-w-0 rounded-3xl border-[2.5px] border-[#0E0D0B] bg-[#181612] text-[#FFF6E5] p-4 sm:p-6 shadow-[6px_6px_0px_#FF73E6] flex flex-col justify-between gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-[#D9FF00]" />
@@ -157,35 +157,35 @@ export function CommunityPulseSection({
               return (
                 <div
                   key={b.bracket}
-                  className={`px-4 py-2.5 rounded-2xl border-2 flex items-center justify-between gap-3 font-mono-tabular text-xs ${
+                  className={`px-3 sm:px-4 py-2.5 rounded-2xl border-2 flex items-center justify-between gap-2 font-mono-tabular text-[11px] sm:text-xs ${
                     isMine
                       ? 'bg-[#2E5BFF]/25 border-[#D9FF00] text-[#FFF6E5]'
                       : 'bg-[#0E0D0B] border-[#FFF6E5]/10 text-[#FFF6E5]/85'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                     <span
-                      className={`px-2 py-0.5 rounded-md font-extrabold ${
+                      className={`px-1.5 sm:px-2 py-0.5 rounded-md font-extrabold shrink-0 ${
                         isMine ? 'bg-[#D9FF00] text-[#0E0D0B]' : 'bg-[#25221C] text-[#FFF6E5]'
                       }`}
                     >
                       {b.bracket}
                     </span>
-                    <span className="text-[#FFF6E5]/65">{b.players} players</span>
+                    <span className="text-[#FFF6E5]/65 truncate">{b.players}p</span>
                     {isMine && (
-                      <span className="text-[10px] font-extrabold text-[#D9FF00] uppercase">YOU</span>
+                      <span className="text-[10px] font-extrabold text-[#D9FF00] uppercase shrink-0">YOU</span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
                     <div className="text-right">
-                      <div className="text-[10px] text-[#FFF6E5]/50">AVG REFLEX</div>
+                      <div className="text-[9px] sm:text-[10px] text-[#FFF6E5]/50">REFLEX</div>
                       <div className="font-bold text-[#3DFFAE]">
-                        {b.avg_reaction_ms ? `${Math.round(b.avg_reaction_ms)} ms` : '—'}
+                        {b.avg_reaction_ms ? `${Math.round(b.avg_reaction_ms)}ms` : '—'}
                       </div>
                     </div>
-                    <div className="text-right min-w-[62px]">
-                      <div className="text-[10px] text-[#FFF6E5]/50">AVG SCORE</div>
+                    <div className="text-right min-w-[48px] sm:min-w-[62px]">
+                      <div className="text-[9px] sm:text-[10px] text-[#FFF6E5]/50">AVG</div>
                       <div className="font-extrabold text-[#D9FF00]">
                         {b.avg_score > 0 ? b.avg_score.toFixed(1) : '—'}
                       </div>

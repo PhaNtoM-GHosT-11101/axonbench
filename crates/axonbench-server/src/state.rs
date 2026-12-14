@@ -12,8 +12,13 @@ use serde::Serialize;
 use tokio::sync::broadcast;
 
 use crate::config::AppConfig;
-use crate::db::{load_all_run_values, DbPool};
+use crate::db::{
+    ensure_remote_schema, hydrate_local_from_turso, load_all_run_values, push_all_local_to_turso,
+    DbPool,
+};
 use crate::error::AppError;
+use crate::google::GoogleVerifier;
+use crate::turso::{RemoteStmt, TursoClient};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PulseEvent {
@@ -35,6 +40,8 @@ pub struct RateBucket {
 pub struct AppState {
     pub config: AppConfig,
     pub db: Arc<DbPool>,
+    pub turso: Option<TursoClient>,
+    pub google: GoogleVerifier,
     pub histograms: HashMap<GameId, RwLock<GameHistogram>>,
     pub used_nonces: DashMap<String, i64>,
     pub rate_limits: DashMap<String, RateBucket>,
@@ -45,18 +52,53 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn build(config: AppConfig) -> Result<Arc<Self>, AppError> {
+    pub async fn build(config: AppConfig) -> Result<Arc<Self>, AppError> {
         let db = Arc::new(
             DbPool::open(&config.database_path)
                 .map_err(|e| AppError::internal(format!("Failed opening database: {e}")))?,
         );
 
-        if config.seed_demo {
+        let mut turso = match (&config.turso_url, &config.turso_token) {
+            (Some(url), Some(tok)) => TursoClient::from_raw(url, tok),
+            _ => None,
+        };
+
+        let mut seeded_or_hydrated = false;
+        if let Some(ref client) = turso {
+            match ensure_remote_schema(client).await {
+                Ok(()) => match hydrate_local_from_turso(client, &db).await {
+                    Ok(true) => {
+                        tracing::info!("Hydrated local SQLite cache from persistent Turso database");
+                        seeded_or_hydrated = true;
+                    }
+                    Ok(false) => {
+                        tracing::info!("Persistent Turso database connected (currently empty)");
+                    }
+                    Err(e) => {
+                        tracing::warn!("Turso hydration failed ({e}); using local SQLite only");
+                        turso = None;
+                    }
+                },
+                Err(e) => {
+                    tracing::warn!("Turso initialization failed ({e}); continuing with local SQLite only");
+                    turso = None;
+                }
+            }
+        }
+
+        if !seeded_or_hydrated && config.seed_demo {
             let secret = config.app_secret.clone();
-            db.with_writer(|conn| {
-                let _ = crate::seed::seed_if_empty(conn, &secret)?;
-                Ok(())
+            let seeded = db.with_writer(|conn| {
+                let did_seed = crate::seed::seed_if_empty(conn, &secret)?;
+                Ok(did_seed)
             })?;
+            if seeded && let Some(ref client) = turso {
+                if let Err(e) = push_all_local_to_turso(client, &db).await {
+                    tracing::warn!("Failed pushing starter seed to Turso ({e})");
+                } else {
+                    tracing::info!("Pushed starter community seed to persistent Turso database");
+                }
+            }
         }
 
         let mut histograms = HashMap::new();
@@ -79,6 +121,8 @@ impl AppState {
         Ok(Arc::new(Self {
             config,
             db,
+            turso,
+            google: GoogleVerifier::new(),
             histograms,
             used_nonces: DashMap::new(),
             rate_limits: DashMap::new(),
@@ -87,6 +131,20 @@ impl AppState {
             total_runs: AtomicU64::new(total),
             started_at_ms: Utc::now().timestamp_millis(),
         }))
+    }
+
+    pub fn spawn_remote_sync(&self, stmts: Vec<RemoteStmt>) {
+        if stmts.is_empty() {
+            return;
+        }
+        let Some(client) = self.turso.clone() else {
+            return;
+        };
+        tokio::spawn(async move {
+            if let Err(e) = client.execute_batch(stmts).await {
+                tracing::warn!("Turso background sync error: {e}");
+            }
+        });
     }
 
     pub fn record_histogram(&self, game_id: GameId, raw_value: f64) -> f64 {

@@ -102,11 +102,20 @@ pub struct AppConfig {
     pub app_secret: String,
     pub cors_origin: String,
     pub seed_demo: bool,
+    pub turso_url: Option<String>,
+    pub turso_token: Option<String>,
+    pub google_client_id: Option<String>,
     pub ads: AdConfig,
 }
 
 impl AppConfig {
     pub fn from_env() -> Self {
+        let opt_env = |key: &str| {
+            env::var(key)
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        };
         let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
         let port = env::var("PORT")
             .ok()
@@ -123,6 +132,9 @@ impl AppConfig {
         let seed_demo = env::var("SEED_DEMO")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
             .unwrap_or(true);
+        let turso_url = opt_env("TURSO_DATABASE_URL");
+        let turso_token = opt_env("TURSO_AUTH_TOKEN");
+        let google_client_id = opt_env("GOOGLE_CLIENT_ID");
 
         Self {
             host,
@@ -131,6 +143,9 @@ impl AppConfig {
             app_secret,
             cors_origin,
             seed_demo,
+            turso_url,
+            turso_token,
+            google_client_id,
             ads: AdConfig::from_env(),
         }
     }

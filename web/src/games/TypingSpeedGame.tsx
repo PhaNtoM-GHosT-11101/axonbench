@@ -244,6 +244,11 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
         <input
           ref={hiddenInputRef}
           type="text"
+          autoCapitalize="none"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
           value={typed}
           onChange={(e) => handleTyping(e.target.value)}
           onFocus={() => setFocused(true)}
@@ -252,7 +257,7 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
           className="opacity-0 absolute inset-0 w-full h-full cursor-text"
         />
 
-        <div className="relative font-mono-tabular text-xl sm:text-2xl leading-[1.85] tracking-tight select-none max-w-3xl mx-auto">
+        <div className="relative font-mono-tabular text-base sm:text-xl md:text-2xl leading-[1.8] tracking-tight select-none max-w-3xl mx-auto">
           {/* Ghost Pacemaker Caret */}
           {ghostWpm > 0 && startMsRef.current !== null && (
             <span

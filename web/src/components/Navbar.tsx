@@ -31,24 +31,24 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-[#FFF6E5]/20 bg-[#0E0D0B]/95 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <button
           onClick={() => onNavigate('/')}
-          className="flex items-center gap-2.5 cursor-pointer group"
+          className="flex items-center gap-1.5 sm:gap-2.5 cursor-pointer group shrink-0"
         >
           {/* Bespoke Mascot Stamp */}
           <svg
-            width="36"
-            height="36"
+            width="28"
+            height="28"
             viewBox="0 0 36 36"
-            className="group-hover:-rotate-12 transition-transform duration-200 shrink-0"
+            className="w-7 h-7 sm:w-9 sm:h-9 group-hover:-rotate-12 transition-transform duration-200 shrink-0"
           >
             <rect x="2" y="2" width="32" height="32" rx="8" fill="#D9FF00" stroke="#0E0D0B" strokeWidth="2.5" />
             <circle cx="13" cy="14" r="2.4" fill="#0E0D0B" />
             <circle cx="23" cy="14" r="2.4" fill="#0E0D0B" />
             <path d="M11 21 Q18 27 25 21" stroke="#0E0D0B" strokeWidth="2.8" strokeLinecap="round" fill="none" />
           </svg>
-          <span className="font-display font-extrabold text-lg tracking-tight text-[#FFF6E5]">
+          <span className="font-display font-extrabold text-sm sm:text-lg tracking-tight text-[#FFF6E5] whitespace-nowrap">
             AXON<span className="text-[#D9FF00]">BENCH</span>
           </span>
         </button>
@@ -75,32 +75,33 @@ export function Navbar({
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <button
             onClick={onToggleMute}
             title={muted ? 'Unmute synth audio' : 'Mute synth audio'}
-            className="p-2 rounded-lg border-2 border-[#FFF6E5]/40 bg-[#1B1915] text-[#FFF6E5] hover:border-[#D9FF00] hover:text-[#D9FF00] transition cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-lg border-2 border-[#FFF6E5]/40 bg-[#1B1915] text-[#FFF6E5] hover:border-[#D9FF00] hover:text-[#D9FF00] transition cursor-pointer shrink-0"
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#D9FF00]" />}
+            {muted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D9FF00]" />}
           </button>
 
           {user && (
             <button
               onClick={() => (user.age === null ? onOpenAuth() : onNavigate('/profile'))}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 border-[#FFF6E5]/50 bg-[#1B1915] hover:border-[#FF73E6] text-xs font-mono-tabular font-bold transition cursor-pointer"
+              className="flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border-2 border-[#FFF6E5]/50 bg-[#1B1915] hover:border-[#FF73E6] text-[11px] sm:text-xs font-mono-tabular font-bold transition cursor-pointer min-w-0"
             >
               <span
-                className="w-2.5 h-2.5 rounded-full border border-black"
+                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border border-black shrink-0"
                 style={{ backgroundColor: `hsl(${user.avatar_hue}, 95%, 62%)` }}
               />
-              <span className="text-[#FFF6E5] max-w-[96px] truncate">{user.display_name}</span>
+              <span className="text-[#FFF6E5] max-w-[54px] sm:max-w-[104px] truncate">{user.display_name}</span>
               {user.age !== null ? (
-                <span className="px-1.5 py-0.5 rounded bg-[#D9FF00] text-[#0E0D0B] text-[10px] font-extrabold">
+                <span className="px-1 sm:px-1.5 py-0.5 rounded bg-[#D9FF00] text-[#0E0D0B] text-[9px] sm:text-[10px] font-extrabold shrink-0">
                   {user.age}y
                 </span>
               ) : (
-                <span className="px-1.5 py-0.5 rounded bg-[#FF73E6] text-[#0E0D0B] text-[10px] font-extrabold">
-                  SET AGE
+                <span className="px-1 sm:px-1.5 py-0.5 rounded bg-[#FF73E6] text-[#0E0D0B] text-[9px] sm:text-[10px] font-extrabold shrink-0 whitespace-nowrap">
+                  <span className="hidden sm:inline">SET AGE</span>
+                  <span className="sm:hidden">AGE</span>
                 </span>
               )}
             </button>

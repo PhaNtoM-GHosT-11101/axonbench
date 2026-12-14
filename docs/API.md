@@ -26,7 +26,7 @@ Returns service uptime, active WebSocket connections, and total recorded runs.
 Prometheus-compatible metrics exposition (`axonbench_uptime_seconds`, `axonbench_active_ws`, `axonbench_total_runs`, `axonbench_active_challenge_nonces`).
 
 ### `GET /api/config/public`
-Returns runtime monetization configuration (`ads_enabled`, `adsense_client`, `slots`, `direct_sponsor`, `contact_email`).
+Returns runtime configuration (`ads_enabled`, `adsense_client`, `slots`, `direct_sponsor`, `contact_email`, `google_client_id`, `turso_enabled`).
 
 ### `GET /ads.txt` & `GET /robots.txt`
 Root plain-text publisher verification (auto-derived from `ADSENSE_CLIENT` or explicit `ADS_TXT_CONTENT`) and crawler directives.
@@ -64,6 +64,15 @@ Authenticates an existing account and merges any active guest session runs into 
 {
   "username": "neural_ace",
   "password": "your-strong-password"
+}
+```
+
+### `POST /api/auth/google`
+Verifies a Google Identity Services ID token (RS256 against Google JWKS when `GOOGLE_CLIENT_ID` is set), links or creates the player profile by Google `sub`/email, merges any active guest session runs, and issues a persistent session token.
+```json
+{
+  "credential": "<google-id-token>",
+  "age": 22
 }
 ```
 

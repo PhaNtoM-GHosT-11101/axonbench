@@ -262,6 +262,10 @@ export function App() {
             community={community}
             publicConfig={publicConfig}
             onQuickEnter={handleQuickEnter}
+            onGoogleAuthenticated={(u) => {
+              setUser(u);
+              void refreshAfterRun();
+            }}
             onCommunityUpdated={setCommunity}
             onNavigate={navigate}
             onOpenAuth={() => openAuthModal('enter')}
@@ -285,7 +289,7 @@ export function App() {
             </button>
           </div>
           <div className="text-[#FFF6E5]/40">
-            AxonBench · Built with Rust + SQLite WAL
+            AxonBench · Built with Rust + {publicConfig?.turso_enabled ? 'Turso + SQLite WAL' : 'SQLite WAL'}
           </div>
         </footer>
       )}
@@ -294,6 +298,7 @@ export function App() {
         open={authOpen}
         initialTab={authTab}
         currentUser={user}
+        googleClientId={publicConfig?.google_client_id}
         onClose={() => setAuthOpen(false)}
         onAuthenticated={(u) => {
           setUser(u);

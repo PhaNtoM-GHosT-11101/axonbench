@@ -11,7 +11,7 @@ use axonbench_server::config::{AdConfig, AdSlotsConfig, AppConfig};
 use axonbench_server::routes::build_router;
 use axonbench_server::state::AppState;
 
-fn test_app() -> (axum::Router, String) {
+async fn test_app() -> (axum::Router, String) {
     let secret = "integration-test-secret-key".to_string();
     let cfg = AppConfig {
         host: "127.0.0.1".to_string(),
@@ -20,9 +20,12 @@ fn test_app() -> (axum::Router, String) {
         app_secret: secret.clone(),
         cors_origin: "*".to_string(),
         seed_demo: false,
+        turso_url: None,
+        turso_token: None,
+        google_client_id: None,
         ads: AdConfig::default(),
     };
-    let state = AppState::build(cfg).expect("in-memory state");
+    let state = AppState::build(cfg).await.expect("in-memory state");
     (build_router(state), secret)
 }
 
@@ -55,7 +58,7 @@ async fn json_request(
 
 #[tokio::test]
 async fn full_stack_api_flow_and_anticheat() {
-    let (app, secret) = test_app();
+    let (app, secret) = test_app().await;
 
     // 1. Health check
     let (status, health) = json_request(&app, Method::GET, "/api/health", None, None).await;
@@ -275,9 +278,12 @@ async fn seeded_community_provides_initial_baseline() {
         app_secret: "seeded-test-secret".to_string(),
         cors_origin: "*".to_string(),
         seed_demo: true,
+        turso_url: None,
+        turso_token: None,
+        google_client_id: None,
         ads: AdConfig::default(),
     };
-    let state = AppState::build(cfg).expect("seeded in-memory state");
+    let state = AppState::build(cfg).await.expect("seeded in-memory state");
     let app = build_router(state);
 
     let (status, comm) = json_request(&app, Method::GET, "/api/community", None, None).await;
@@ -316,19 +322,39 @@ async fn ads_txt_and_public_config_reflect_env_overrides() {
         app_secret: "ads-test-secret".to_string(),
         cors_origin: "*".to_string(),
         seed_demo: false,
+        turso_url: None,
+        turso_token: None,
+        google_client_id: Some("demo-client.apps.googleusercontent.com".to_string()),
         ads,
     };
-    let app = build_router(AppState::build(cfg).expect("ads state"));
+    let app = build_router(AppState::build(cfg).await.expect("ads state"));
 
     let (status, pub_cfg) =
         json_request(&app, Method::GET, "/api/config/public", None, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(pub_cfg["adsense_client"], "ca-pub-1234567890123456");
     assert_eq!(pub_cfg["slots"]["home"], "111222333");
+    assert_eq!(
+        pub_cfg["google_client_id"],
+        "demo-client.apps.googleusercontent.com"
+    );
+    assert_eq!(pub_cfg["turso_enabled"], false);
 
     let req = Request::builder().method(Method::GET).uri("/ads.txt").body(Body::empty()).unwrap();
     let resp = app.clone().oneshot(req).await.unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
     let body = String::from_utf8(resp.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
     assert!(body.contains("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0"));
+
+    // Reject empty/unverified Google token cleanly without 500
+    let (status, err) = json_request(
+        &app,
+        Method::POST,
+        "/api/auth/google",
+        None,
+        Some(json!({ "credential": "not-a-valid-jwt" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(err["error"]["code"], "unauthorized");
 }

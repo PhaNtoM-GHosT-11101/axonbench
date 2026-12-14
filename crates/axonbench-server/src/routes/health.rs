@@ -19,6 +19,8 @@ pub struct PublicConfigResponse {
     pub slots: AdSlotsConfig,
     pub direct_sponsor: Option<DirectSponsorConfig>,
     pub contact_email: String,
+    pub google_client_id: Option<String>,
+    pub turso_enabled: bool,
 }
 
 pub async fn public_config(State(state): State<Arc<AppState>>) -> Json<PublicConfigResponse> {
@@ -29,6 +31,8 @@ pub async fn public_config(State(state): State<Arc<AppState>>) -> Json<PublicCon
         slots: ads.slots.clone(),
         direct_sponsor: ads.direct_sponsor.clone(),
         contact_email: ads.contact_email.clone(),
+        google_client_id: state.config.google_client_id.clone(),
+        turso_enabled: state.turso.is_some(),
     })
 }
 

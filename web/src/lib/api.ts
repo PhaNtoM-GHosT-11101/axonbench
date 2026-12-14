@@ -107,6 +107,18 @@ export async function loginAccount(
   return res;
 }
 
+export async function googleLogin(
+  credential: string,
+  age?: number
+): Promise<{ user: UserRecord; token: string }> {
+  const res = await request<{ user: UserRecord; token: string }>('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ credential, age: age ?? undefined }),
+  });
+  setStoredToken(res.token);
+  return res;
+}
+
 export async function fetchGames(): Promise<GameCatalogItem[]> {
   return request<GameCatalogItem[]>('/api/games');
 }

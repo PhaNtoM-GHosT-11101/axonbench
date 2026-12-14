@@ -45,6 +45,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/config/public", get(health::public_config))
         .route("/auth/guest", post(auth::guest_session))
         .route("/auth/enter", post(auth::quick_enter))
+        .route("/auth/google", post(auth::google_login))
         .route("/auth/register", post(auth::register))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))

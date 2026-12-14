@@ -19,7 +19,9 @@ async fn main() {
     let config = AppConfig::from_env();
     let bind_addr = format!("{}:{}", config.host, config.port);
 
-    let state = AppState::build(config).expect("Failed to initialize AxonBench state");
+    let state = AppState::build(config)
+        .await
+        .expect("Failed to initialize AxonBench state");
     let app = build_router(state.clone());
 
     let listener = TcpListener::bind(&bind_addr)

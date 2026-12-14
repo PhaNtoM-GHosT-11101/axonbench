@@ -75,7 +75,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
       if (!wrapRef.current) return;
       const rect = wrapRef.current.getBoundingClientRect();
       if (rect.width > 100) {
-        sizeRef.current = { w: rect.width, h: 480 };
+        sizeRef.current = { w: rect.width, h: rect.height || 440 };
       }
     };
     updateSize();
@@ -290,7 +290,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
 
       <div
         ref={wrapRef}
-        className="relative w-full h-[480px] rounded-3xl arena-stage overflow-hidden select-none"
+        className="relative w-full h-[370px] sm:h-[480px] rounded-3xl arena-stage overflow-hidden select-none"
       >
         {!started ? (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center space-y-5">
@@ -339,7 +339,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
           <canvas
             ref={canvasRef}
             onPointerDown={handlePointerDown}
-            style={{ width: '100%', height: '480px' }}
+            style={{ width: '100%', height: '100%' }}
             className="block cursor-crosshair touch-none"
           />
         )}

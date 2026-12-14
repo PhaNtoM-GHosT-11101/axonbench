@@ -3,6 +3,7 @@ import { ArrowRight, Flame, Play, Sparkles, UserCheck, Zap } from 'lucide-react'
 import { AdSlot } from '../components/AdSlot';
 import { CardArtwork } from '../components/CardArtwork';
 import { CommunityPulseSection } from '../components/CommunityPulseSection';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { DISCIPLINE_META } from '../games/registry';
 import { ageBracket, formatRawMetric } from '../lib/scoring';
 import type {
@@ -22,6 +23,7 @@ interface HomePageProps {
   community: CommunitySnapshot | null;
   publicConfig: PublicAdConfig | null;
   onQuickEnter: (displayName: string, age: number) => Promise<void>;
+  onGoogleAuthenticated?: (user: UserRecord) => void;
   onCommunityUpdated: (next: CommunitySnapshot) => void;
   onNavigate: (path: string) => void;
   onOpenAuth: () => void;
@@ -35,6 +37,7 @@ export function HomePage({
   community,
   publicConfig,
   onQuickEnter,
+  onGoogleAuthenticated,
   onCommunityUpdated,
   onNavigate,
   onOpenAuth,
@@ -109,7 +112,7 @@ export function HomePage({
 
       {/* Focused Editorial Hero + Player Performance Summary */}
       <section className="grid lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-7 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-7 sm:p-9 shadow-[7px_7px_0px_#D9FF00] flex flex-col justify-between gap-6">
+        <div className="lg:col-span-7 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-5 sm:p-9 shadow-[7px_7px_0px_#D9FF00] flex flex-col justify-between gap-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF4D2E] text-[#FFF6E5] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-extrabold uppercase">
               DAILY #{daily?.challenge.challenge_number ?? '—'} LIVE
@@ -121,9 +124,9 @@ export function HomePage({
           </div>
 
           <div className="space-y-2.5">
-            <h1 className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.04] tracking-tight text-[#0E0D0B]">
+            <h1 className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-[#0E0D0B]">
               Benchmark your brain. Beat every{' '}
-              <span className="font-serif-funk italic font-normal text-5xl sm:text-6xl text-[#2E5BFF]">
+              <span className="font-serif-funk italic font-normal text-4xl sm:text-6xl text-[#2E5BFF]">
                 millisecond.
               </span>
             </h1>
@@ -159,7 +162,7 @@ export function HomePage({
                   value={quickName}
                   onChange={(e) => setQuickName(e.target.value)}
                   placeholder="Your Name (e.g. Aditya)"
-                  className="sm:col-span-6 px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-xs font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none"
+                  className="sm:col-span-6 px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-xs font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none"
                 />
                 <input
                   type="number"
@@ -169,7 +172,7 @@ export function HomePage({
                   value={quickAge}
                   onChange={(e) => setQuickAge(e.target.value)}
                   placeholder="Age"
-                  className="sm:col-span-2 px-3 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-xs font-mono-tabular font-bold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none"
+                  className="sm:col-span-2 px-3 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-xs font-mono-tabular font-bold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -179,6 +182,18 @@ export function HomePage({
                   {entering ? 'Joining...' : 'Join Arena →'}
                 </button>
               </div>
+              {publicConfig?.google_client_id && onGoogleAuthenticated && (
+                <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-[#0E0D0B]/15">
+                  <span className="text-[11px] font-mono-tabular font-bold text-[#0E0D0B]/65">
+                    Or sign in with your Gmail account:
+                  </span>
+                  <GoogleSignInButton
+                    clientId={publicConfig.google_client_id}
+                    onAuthenticated={onGoogleAuthenticated}
+                    onError={(msg) => setEnterError(msg)}
+                  />
+                </div>
+              )}
               {enterError && (
                 <div className="text-xs font-bold text-[#FF4D2E]">{enterError}</div>
               )}

@@ -1,0 +1,18 @@
+{
+  "name": "AxonBench — Human Cognitive & Perceptual Benchmark",
+  "short_name": "AxonBench",
+  "description": "Measure reaction time, memory span, aim speed, typing WPM, and daily sensory acuity across age brackets.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0E0D0B",
+  "theme_color": "#0E0D0B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

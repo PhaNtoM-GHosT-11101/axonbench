@@ -1,29 +1,52 @@
-# Public Deployment & Monetization Guide
+# Public Deployment, Cloud Database, Gmail Login & Monetization Guide
 
-AxonBench is compiled into a **single native Rust binary** containing both the API server + SQLite WAL database and the embedded React frontend. Because it runs an authoritative backend (`POST /api/runs`, `POST /api/daily/submit`, `POST /api/community/poll`, `/ws/pulse`, and SQLite storage), host it as a container/process (rather than static GitHub Pages).
-
----
-
-## 1. Fast Public Cloud Deployment Options
-
-Any container or Linux host with persistent storage works out of the box using the included [`Dockerfile`](../Dockerfile):
-
-- **Fly.io** (`fly launch` with a 1 GB persistent volume mounted at `/data`)
-- **Railway / Render** (deploy directly from the public GitHub repo `PhaNtoM-GHosT-11101/axonbench` using `Dockerfile` + persistent disk at `/data`)
-- **Docker VPS** (`docker compose up -d --build` behind Caddy or Cloudflare Tunnel for automatic HTTPS)
-
-### Required Production Environment Variables
-```env
-HOST=0.0.0.0
-PORT=8080
-DATABASE_PATH=/data/axonbench.db
-APP_SECRET=replace-with-random-64-hex-chars
-SEED_DEMO=1
-```
+AxonBench is compiled into a **single native Rust binary** containing the API server, fast local SQLite WAL cache, optional **Turso (`libsql`) persistent cloud sync**, **Google Sign-In**, and the embedded responsive React + PWA frontend (ready for Windows, Linux, Android, iOS, and tablets).
 
 ---
 
-## 2. Enabling Google AdSense (Zero Recompile Required)
+## 1. Zero-Cost Full-Stack Cloud Deployment (Render Free + Turso Free)
+
+Because Render's free web service has an ephemeral container filesystem, pair it with **Turso's free tier** so users, scores, daily streaks, and polls persist permanently across restarts and deploys while local SQLite WAL keeps reads instantaneous:
+
+### A. Generate a Turso **Database** Auth Token (Important)
+> Use a **database-scoped token**, NOT an organization/API token.
+1. Open your Turso dashboard → select your database → **Create Token** (or run `turso db tokens create <db-name>`).
+2. Save the database URL (`libsql://...turso.io`) and the database token.
+
+### B. Deploy Free on Render (`Dockerfile`)
+1. Push your fork/repo (`PhaNtoM-GHosT-11101/axonbench`) to GitHub.
+2. In Render → **New + → Web Service** → connect the repository → select **Docker** runtime on the **Free** plan.
+3. Add these environment variables in Render:
+   ```env
+   HOST=0.0.0.0
+   PORT=8080
+   DATABASE_PATH=/tmp/axonbench.db
+   APP_SECRET=replace-with-random-64-hex-chars
+   SEED_DEMO=1
+   TURSO_DATABASE_URL=libsql://your-db-name.turso.io
+   TURSO_AUTH_TOKEN=your-turso-database-auth-token
+   ```
+   On startup, AxonBench creates/migrates remote Turso tables, hydrates the local SQLite WAL cache in `/tmp`, and syncs every run, poll vote, and session to Turso in the background.
+
+*(Alternative hosts: Koyeb free tier, Oracle Cloud Always Free ARM VM, or Fly.io with a `/data` volume.)*
+
+---
+
+## 2. Enabling Gmail / Google Sign-In (Free)
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → Credentials**.
+2. Configure **OAuth consent screen** (External, add your app name and support email).
+3. Click **Create Credentials → OAuth client ID → Web application**:
+   - **Authorized JavaScript origins**: add `https://your-live-domain` (and `http://localhost:8080` for local testing).
+4. Copy the **Client ID** (`...apps.googleusercontent.com`) and set:
+   ```env
+   GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   ```
+5. Restart the server — 1-tap Gmail Sign-In activates automatically on Home and in the Auth modal.
+
+---
+
+## 3. Enabling Google AdSense (Zero Recompile Required)
 
 AxonBench includes policy-safe, zero-CLS ad placements (`Home`, `Post-Run Result Scorecard`, and `Global Standings`) that automatically stay hidden during active distraction-free Focus Mode gameplay.
 
@@ -50,7 +73,7 @@ Built-in compliance routes are already included:
 
 ---
 
-## 3. Direct Sponsorships (Optional Alternative)
+## 4. Direct Sponsorships (Optional Alternative)
 
 Before or alongside AdSense, you can display a clean native sponsor card across all ad placements via environment variables:
 ```env

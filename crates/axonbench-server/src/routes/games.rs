@@ -204,7 +204,7 @@ pub async fn submit_run(
     let gid = req.game_id;
     let raw = req.raw_value;
     let mode_clone = mode.clone();
-    let ((run_id, is_pb, prev_best), neuro_profile) = tokio::task::spawn_blocking(move || {
+    let ((run_id, is_pb, prev_best), neuro_profile, remote_stmts) = tokio::task::spawn_blocking(move || {
         db.with_writer(|conn| {
             let res = record_game_run(
                 conn,
@@ -219,10 +219,13 @@ pub async fn submit_run(
                 },
             )?;
             let prof = load_user_neuro_profile(conn, &uid)?;
-            Ok((res, prof))
+            let stmts = crate::db::remote_upsert_run_stmts(conn, &res.0, &uid, gid)?;
+            Ok((res, prof, stmts))
         })
     })
     .await??;
+
+    state.spawn_remote_sync(remote_stmts);
 
     let distribution = state
         .histograms

@@ -133,7 +133,7 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-8 gap-2 sm:gap-2.5 max-w-2xl mx-auto w-full">
+          <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 sm:gap-2.5 max-w-2xl mx-auto w-full">
             {Array.from({ length: COLS * ROWS }).map((_, idx) => {
               const num = cells.get(idx);
               if (!num) {

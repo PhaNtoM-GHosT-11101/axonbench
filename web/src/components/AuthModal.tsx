@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ShieldCheck, Sparkles, X } from 'lucide-react';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { loginAccount, quickEnterPlayer, registerAccount } from '../lib/api';
 import type { UserRecord } from '../types/api';
 
@@ -7,6 +8,7 @@ interface AuthModalProps {
   open: boolean;
   initialTab?: 'enter' | 'register' | 'login';
   currentUser?: UserRecord | null;
+  googleClientId?: string | null;
   onClose: () => void;
   onAuthenticated: (user: UserRecord) => void;
 }
@@ -15,6 +17,7 @@ export function AuthModal({
   open,
   initialTab = 'enter',
   currentUser,
+  googleClientId,
   onClose,
   onAuthenticated,
 }: AuthModalProps) {
@@ -150,7 +153,7 @@ export function AuthModal({
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   placeholder="e.g. Aditya"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-sm font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
                 />
               </div>
               <div>
@@ -165,7 +168,7 @@ export function AuthModal({
                   value={ageInput}
                   onChange={(e) => setAgeInput(e.target.value)}
                   placeholder="e.g. 22"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-mono-tabular font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-sm font-mono-tabular font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
                 />
               </div>
             </>
@@ -185,7 +188,7 @@ export function AuthModal({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="e.g. neural_ace"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
                 />
               </div>
 
@@ -201,7 +204,7 @@ export function AuthModal({
                       value={nameInput}
                       onChange={(e) => setNameInput(e.target.value)}
                       placeholder="Aditya"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
                     />
                   </div>
                   <div>
@@ -215,7 +218,7 @@ export function AuthModal({
                       value={ageInput}
                       onChange={(e) => setAgeInput(e.target.value)}
                       placeholder="22"
-                      className="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-mono-tabular font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-sm font-mono-tabular font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
                     />
                   </div>
                 </div>
@@ -232,7 +235,7 @@ export function AuthModal({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 6 characters"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-base sm:text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
                 />
               </div>
             </>
@@ -258,6 +261,40 @@ export function AuthModal({
               : 'Sign In & Sync Stats'}
           </button>
         </form>
+
+        {currentUser?.has_google && currentUser.email && (
+          <div className="mt-4 px-3.5 py-2 rounded-xl bg-[#3DFFAE]/35 border-2 border-[#0E0D0B] text-[11px] font-mono-tabular font-bold text-[#0E0D0B]">
+            Connected Gmail: {currentUser.email}
+          </div>
+        )}
+
+        {googleClientId ? (
+          <div className="mt-4 pt-4 border-t-2 border-dashed border-[#0E0D0B]/20 space-y-2.5">
+            <div className="text-center text-[11px] font-mono-tabular font-extrabold uppercase tracking-wider text-[#0E0D0B]/60">
+              or 1-tap sign in with Gmail
+            </div>
+            <GoogleSignInButton
+              clientId={googleClientId}
+              age={
+                ageInput.trim() &&
+                Number.isFinite(Number(ageInput)) &&
+                Number(ageInput) >= 5 &&
+                Number(ageInput) <= 120
+                  ? Math.round(Number(ageInput))
+                  : undefined
+              }
+              onAuthenticated={(u) => {
+                onAuthenticated(u);
+                onClose();
+              }}
+              onError={(msg) => setError(msg)}
+            />
+          </div>
+        ) : (
+          <div className="mt-4 pt-3 border-t border-dashed border-[#0E0D0B]/15 text-center text-[11px] font-mono-tabular text-[#0E0D0B]/55">
+            Gmail Sign-In ready (add <code className="font-bold">GOOGLE_CLIENT_ID</code> to enable)
+          </div>
+        )}
       </div>
     </div>
   );
