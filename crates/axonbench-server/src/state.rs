@@ -51,6 +51,14 @@ impl AppState {
                 .map_err(|e| AppError::internal(format!("Failed opening database: {e}")))?,
         );
 
+        if config.seed_demo {
+            let secret = config.app_secret.clone();
+            db.with_writer(|conn| {
+                let _ = crate::seed::seed_if_empty(conn, &secret)?;
+                Ok(())
+            })?;
+        }
+
         let mut histograms = HashMap::new();
         for g in GameId::ALL {
             histograms.insert(g, RwLock::new(GameHistogram::new(g)));

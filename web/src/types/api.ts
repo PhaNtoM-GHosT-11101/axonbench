@@ -49,6 +49,7 @@ export interface UserRecord {
   id: string;
   username: string | null;
   display_name: string;
+  age: number | null;
   avatar_hue: number;
   is_guest: boolean;
   created_at: number;
@@ -83,6 +84,18 @@ export interface DistributionReport {
   mean: number;
   median: number;
   bins: DistributionBucket[];
+}
+
+export interface GameAgeStat {
+  bracket: string;
+  runs: number;
+  avg_raw_value: number;
+  avg_score: number;
+}
+
+export interface GameTelemetryResponse extends DistributionReport {
+  user_recent_runs: RecentRunRow[];
+  age_stats: GameAgeStat[];
 }
 
 export interface StartChallengeResponse {
@@ -190,6 +203,7 @@ export interface GlobalLeaderboardEntry {
   rank: number;
   display_name: string;
   username: string | null;
+  age: number | null;
   avatar_hue: number;
   score: number;
   raw_value: number;
@@ -201,6 +215,7 @@ export interface DailyLeaderboardEntry {
   rank: number;
   display_name: string;
   username: string | null;
+  age: number | null;
   avatar_hue: number;
   total_score: number;
   rank_grade: string;
@@ -248,4 +263,55 @@ export interface PulseEvent {
   headline: string;
   badge: string;
   timestamp_ms: number;
+}
+
+export interface PollOptionStat {
+  id: string;
+  label: string;
+  votes: number;
+  pct: number;
+}
+
+export interface CommunityPoll {
+  poll_id: string;
+  question: string;
+  total_votes: number;
+  user_vote: string | null;
+  options: PollOptionStat[];
+}
+
+export interface AgeBracketStat {
+  bracket: string;
+  players: number;
+  total_runs: number;
+  avg_score: number;
+  avg_reaction_ms: number | null;
+}
+
+export interface CommunityRunFeedItem {
+  run_id: string;
+  player: string;
+  age: number | null;
+  avatar_hue: number;
+  game_id: GameId;
+  game_name: string;
+  raw_value: number;
+  unit: string;
+  normalized_score: number;
+  percentile: number;
+  created_at: number;
+}
+
+export interface CommunitySummary {
+  total_players: number;
+  total_runs: number;
+  total_daily_entries: number;
+  avg_neuro_index: number;
+}
+
+export interface CommunitySnapshot {
+  summary: CommunitySummary;
+  poll: CommunityPoll;
+  age_brackets: AgeBracketStat[];
+  recent_runs: CommunityRunFeedItem[];
 }

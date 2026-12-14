@@ -149,6 +149,45 @@ async fn full_stack_api_flow_and_anticheat() {
     assert_eq!(run_resp["is_personal_best"], true);
     assert!(run_resp["percentile"].as_f64().unwrap() > 80.0);
 
+    // 6.5 Quick Name & Age entry updates player identity before run/poll participation
+    let (status, enter_resp) = json_request(
+        &app,
+        Method::POST,
+        "/api/auth/enter",
+        Some(&guest_token),
+        Some(json!({ "display_name": "Aditya", "age": 22 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(enter_resp["user"]["display_name"], "Aditya");
+    assert_eq!(enter_resp["user"]["age"], 22);
+
+    // 6.6 Vote in community poll and verify live tally & age bracket telemetry update
+    let (status, poll_resp) = json_request(
+        &app,
+        Method::POST,
+        "/api/community/poll",
+        Some(&guest_token),
+        Some(json!({ "option_id": "memory" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(poll_resp["poll"]["total_votes"], 1);
+    assert_eq!(poll_resp["poll"]["user_vote"], "memory");
+
+    // 6.7 Inspect per-game stats including personal history & age group stats
+    let (status, stat_resp) = json_request(
+        &app,
+        Method::GET,
+        "/api/stats/reaction_time",
+        Some(&guest_token),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(stat_resp["user_recent_runs"].as_array().unwrap().len(), 1);
+    assert_eq!(stat_resp["age_stats"][0]["bracket"], "18-24");
+
     // Replay of same challenge token is rejected
     let (status, _) = json_request(
         &app,
@@ -194,7 +233,7 @@ async fn full_stack_api_flow_and_anticheat() {
     assert_eq!(dsub["evaluation"]["rank_grade"], "S+");
     assert_eq!(dsub["current_streak"], 1);
 
-    // 8. Register account seamlessly upgrades guest & preserves runs/daily streak!
+    // 8. Register account seamlessly upgrades guest & preserves runs, age, poll vote & daily streak!
     let (status, reg) = json_request(
         &app,
         Method::POST,
@@ -211,10 +250,44 @@ async fn full_stack_api_flow_and_anticheat() {
     let user_token = reg["token"].as_str().unwrap().to_string();
     assert_eq!(reg["user"]["is_guest"], false);
     assert_eq!(reg["user"]["username"], "neural_ace");
+    assert_eq!(reg["user"]["age"], 22);
+
+    let (status, comm_after) =
+        json_request(&app, Method::GET, "/api/community", Some(&user_token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(comm_after["poll"]["total_votes"], 1);
+    assert_eq!(comm_after["poll"]["user_vote"], "memory");
 
     let (status, profile) =
         json_request(&app, Method::GET, "/api/profile", Some(&user_token), None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(profile["total_daily_completed"], 1);
     assert_eq!(profile["best_scores"].as_array().unwrap().len(), 6); // 1 reaction + 5 daily perceptual runs
+}
+
+#[tokio::test]
+async fn seeded_community_provides_initial_baseline() {
+    let cfg = AppConfig {
+        host: "127.0.0.1".to_string(),
+        port: 0,
+        database_path: ":memory:".to_string(),
+        app_secret: "seeded-test-secret".to_string(),
+        cors_origin: "*".to_string(),
+        seed_demo: true,
+    };
+    let state = AppState::build(cfg).expect("seeded in-memory state");
+    let app = build_router(state);
+
+    let (status, comm) = json_request(&app, Method::GET, "/api/community", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(comm["summary"]["total_players"].as_i64().unwrap() >= 10);
+    assert!(comm["summary"]["total_runs"].as_i64().unwrap() >= 100);
+    assert!(comm["poll"]["total_votes"].as_i64().unwrap() >= 10);
+    assert!(!comm["recent_runs"].as_array().unwrap().is_empty());
+
+    let (status, lb) =
+        json_request(&app, Method::GET, "/api/leaderboard?game=overall", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!lb.as_array().unwrap().is_empty());
+    assert!(lb[0]["age"].as_i64().is_some());
 }

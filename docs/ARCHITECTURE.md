@@ -23,9 +23,10 @@ AxonBench is engineered around **sub-millisecond backend latency**, **single-bin
     - `used_nonces`: `DashMap<String, i64>` preventing replay of single-use challenge tokens.
     - `rate_limits`: Lock-free token bucket per client key (`80` burst, `25/sec` refill).
     - `pulse_tx`: `tokio::sync::broadcast` channel streaming live runs & personal bests to `/ws/pulse` WebSocket subscribers.
-  - **Authentication (`auth.rs`)**:
-    - Ephemeral guests receive 256-bit random tokens stored via `BLAKE3` hashes in `sessions`.
-    - Registering or logging into a permanent account hashes passwords with **Argon2id** and transactionally migrates all guest runs, personal bests, and daily streaks via `merge_guest_into_user`.
+  - **Authentication & Identity (`auth.rs`, `seed.rs`)**:
+    - Visitors can jump in via **Name & Age** (`/api/auth/enter`) or automatic guest session tokens (`BLAKE3`-hashed in `sessions`).
+    - Registering or logging into a permanent account hashes passwords with **Argon2id** and transactionally migrates all runs, age metadata, poll votes, personal bests, and daily streaks via `merge_guest_into_user`.
+    - When starting with an empty SQLite database (`SEED_DEMO=1`, enabled by default), `seed::seed_if_empty` initializes baseline players across age brackets, historical runs, daily entries, and community poll votes so histograms and rankings start populated and continuously update as real users play.
   - **Embedded Assets (`assets.rs`)**:
     - `rust-embed` packs `web/dist/` directly into the compiled release executable with immutable caching on hashed Vite assets and SPA fallback routing.
 

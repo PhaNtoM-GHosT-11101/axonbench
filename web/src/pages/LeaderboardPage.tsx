@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { displayTitle } from '../games/registry';
 import { fetchLeaderboard } from '../lib/api';
-import { formatRawMetric, rankColor } from '../lib/scoring';
+import { ageBracket, formatRawMetric, rankColor } from '../lib/scoring';
 import type { GameCatalogItem, GlobalLeaderboardEntry } from '../types/api';
 
 interface LeaderboardPageProps {
@@ -11,6 +11,7 @@ interface LeaderboardPageProps {
 
 export function LeaderboardPage({ games }: LeaderboardPageProps) {
   const [selected, setSelected] = useState<string>('overall');
+  const [bracketFilter, setBracketFilter] = useState<string>('ALL');
   const [rows, setRows] = useState<GlobalLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,6 +24,10 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
   }, [selected]);
 
   const activeGame = games.find((g) => g.slug === selected);
+  const filteredRows =
+    bracketFilter === 'ALL'
+      ? rows
+      : rows.filter((r) => ageBracket(r.age) === bracketFilter);
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 animate-stage-enter">
@@ -36,7 +41,7 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
               Global Standings
             </h1>
             <p className="text-xs font-medium text-[#0E0D0B]/70 mt-0.5">
-              Verified top brains across Neuro-Index & individual tests.
+              Filter by game and age bracket across verified runs.
             </p>
           </div>
         </div>
@@ -55,12 +60,30 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
         </select>
       </div>
 
+      {/* Age Bracket Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(['ALL', '<18', '18-24', '25-34', '35-44', '45+'] as const).map((br) => (
+          <button
+            key={br}
+            type="button"
+            onClick={() => setBracketFilter(br)}
+            className={`px-3.5 py-1.5 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
+              bracketFilter === br
+                ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[2px_2px_0px_#FF73E6]'
+                : 'bg-[#171512] text-[#FFF6E5]/80 border-[#FFF6E5]/20 hover:border-[#FFF6E5]'
+            }`}
+          >
+            {br === 'ALL' ? 'All Ages' : `Age ${br}`}
+          </button>
+        ))}
+      </div>
+
       <div className="arena-stage rounded-3xl p-5 sm:p-6">
         {loading ? (
           <div className="py-12 text-center font-mono-tabular text-xs text-[#D9FF00]">Loading standings...</div>
-        ) : rows.length === 0 ? (
+        ) : filteredRows.length === 0 ? (
           <div className="py-12 text-center font-mono-tabular text-xs text-[#FFF6E5]/60">
-            No ranked runs recorded yet. Play a test to claim #1.
+            No ranked runs recorded in this filter yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -69,6 +92,7 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
                 <tr className="text-left uppercase tracking-wider text-[#FFF6E5]/55 border-b-2 border-[#FFF6E5]/15">
                   <th className="pb-3">#</th>
                   <th className="pb-3">Player</th>
+                  <th className="pb-3">Age</th>
                   <th className="pb-3">Tier</th>
                   <th className="pb-3 text-right">{selected === 'overall' ? 'Tests' : 'Best'}</th>
                   <th className="pb-3 text-right">Runs</th>
@@ -76,9 +100,11 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#FFF6E5]/10">
-                {rows.map((r) => (
+                {filteredRows.map((r, idx) => (
                   <tr key={`${r.rank}-${r.display_name}`} className="hover:bg-[#FFF6E5]/[0.04]">
-                    <td className="py-3 font-extrabold text-[#D9FF00]">{r.rank}</td>
+                    <td className="py-3 font-extrabold text-[#D9FF00]">
+                      {bracketFilter === 'ALL' ? r.rank : idx + 1}
+                    </td>
                     <td className="py-3 text-[#FFF6E5] font-semibold">
                       <div className="flex items-center gap-2">
                         <span
@@ -88,6 +114,9 @@ export function LeaderboardPage({ games }: LeaderboardPageProps) {
                         <span>{r.display_name}</span>
                         {r.username && <span className="text-[#FFF6E5]/50">@{r.username}</span>}
                       </div>
+                    </td>
+                    <td className="py-3 text-[#FFF6E5]/70">
+                      {r.age ? `${r.age}y` : '—'}
                     </td>
                     <td className="py-3">
                       <span

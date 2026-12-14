@@ -169,7 +169,7 @@ export const DISCIPLINE_META: Record<GameId, DisciplineTheme> = {
     tiltClass: 'hover:-rotate-1',
     plainTitle: 'Line Split',
     codename: 'SPLIT',
-    howToPlay: 'Slice titanium caliper bar at exact ratio',
+    howToPlay: 'Slice ink caliper bar at exact ratio',
     badgeClass: 'bg-[#8F4FFF] text-[#FFF6E5] border-[#0E0D0B]',
   },
 };

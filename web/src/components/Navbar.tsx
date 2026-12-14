@@ -86,17 +86,21 @@ export function Navbar({
 
           {user && (
             <button
-              onClick={() => (user.is_guest ? onOpenAuth() : onNavigate('/profile'))}
+              onClick={() => (user.age === null ? onOpenAuth() : onNavigate('/profile'))}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 border-[#FFF6E5]/50 bg-[#1B1915] hover:border-[#FF73E6] text-xs font-mono-tabular font-bold transition cursor-pointer"
             >
               <span
                 className="w-2.5 h-2.5 rounded-full border border-black"
                 style={{ backgroundColor: `hsl(${user.avatar_hue}, 95%, 62%)` }}
               />
-              <span className="text-[#FFF6E5] max-w-[90px] truncate">{user.display_name}</span>
-              {user.is_guest && (
+              <span className="text-[#FFF6E5] max-w-[96px] truncate">{user.display_name}</span>
+              {user.age !== null ? (
+                <span className="px-1.5 py-0.5 rounded bg-[#D9FF00] text-[#0E0D0B] text-[10px] font-extrabold">
+                  {user.age}y
+                </span>
+              ) : (
                 <span className="px-1.5 py-0.5 rounded bg-[#FF73E6] text-[#0E0D0B] text-[10px] font-extrabold">
-                  CLAIM
+                  SET AGE
                 </span>
               )}
             </button>

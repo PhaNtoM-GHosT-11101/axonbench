@@ -1,180 +1,348 @@
-import { useState } from 'react';
-import { Flame, Play, Trophy, Zap } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ArrowRight, Flame, Play, Sparkles, UserCheck, Zap } from 'lucide-react';
 import { CardArtwork } from '../components/CardArtwork';
+import { CommunityPulseSection } from '../components/CommunityPulseSection';
 import { DISCIPLINE_META } from '../games/registry';
-import { formatRawMetric, rankColor } from '../lib/scoring';
-import type { DailyFetchResponse, GameCatalogItem, NeuroProfile } from '../types/api';
+import { ageBracket, formatRawMetric } from '../lib/scoring';
+import type {
+  CommunitySnapshot,
+  DailyFetchResponse,
+  GameCatalogItem,
+  ProfileResponse,
+  UserRecord,
+} from '../types/api';
 
 interface HomePageProps {
   games: GameCatalogItem[];
   daily: DailyFetchResponse | null;
-  profile: NeuroProfile | null;
+  user: UserRecord | null;
+  profile: ProfileResponse | null;
+  community: CommunitySnapshot | null;
+  onQuickEnter: (displayName: string, age: number) => Promise<void>;
+  onCommunityUpdated: (next: CommunitySnapshot) => void;
   onNavigate: (path: string) => void;
+  onOpenAuth: () => void;
 }
 
-export function HomePage({ games, daily, profile, onNavigate }: HomePageProps) {
+export function HomePage({
+  games,
+  daily,
+  user,
+  profile,
+  community,
+  onQuickEnter,
+  onCommunityUpdated,
+  onNavigate,
+  onOpenAuth,
+}: HomePageProps) {
   const [tab, setTab] = useState<'all' | 'cognitive' | 'perceptual'>('all');
+  const [quickName, setQuickName] = useState('');
+  const [quickAge, setQuickAge] = useState('');
+  const [entering, setEntering] = useState(false);
+  const [enterError, setEnterError] = useState<string | null>(null);
 
   const cognitive = games.filter((g) => g.category === 'cognitive');
   const perceptual = games.filter((g) => g.category === 'perceptual');
   const shown = tab === 'cognitive' ? cognitive : tab === 'perceptual' ? perceptual : games;
 
-  const xpLevel = Math.max(1, Math.floor((profile?.neuro_index ?? 0) / 100) + 1);
-  const xpProgress = (profile?.neuro_index ?? 0) % 100;
+  const neuro = profile?.neuro_profile;
+  const recentRuns = profile?.recent_runs ?? [];
+  const xpProgress = (neuro?.neuro_index ?? 0) % 100;
+  const needsOnboarding = !user || user.age === null;
+  const bracket = ageBracket(user?.age);
+
+  const handleInlineEnter = async (e: FormEvent) => {
+    e.preventDefault();
+    setEnterError(null);
+    const parsedAge = Number(quickAge);
+    if (quickName.trim().length < 2) {
+      setEnterError('Please enter at least 2 characters for your name.');
+      return;
+    }
+    if (!Number.isFinite(parsedAge) || parsedAge < 5 || parsedAge > 120) {
+      setEnterError('Please enter an age between 5 and 120.');
+      return;
+    }
+    setEntering(true);
+    try {
+      await onQuickEnter(quickName.trim(), Math.round(parsedAge));
+    } catch (err) {
+      setEnterError(err instanceof Error ? err.message : 'Failed joining arena');
+    } finally {
+      setEntering(false);
+    }
+  };
 
   return (
-    <div className="space-y-8 animate-stage-enter">
-      {/* Crawling Funky Arcade Marquee */}
-      <div className="overflow-hidden rounded-xl border-2 border-[#0E0D0B] bg-[#D9FF00] text-[#0E0D0B] py-2 shadow-[4px_4px_0px_#FF4D2E]">
-        <div className="animate-marquee font-mono-tabular text-xs font-extrabold uppercase tracking-widest flex items-center gap-8 px-4">
-          <span>⚡ REACTION TIME</span>
-          <span>★</span>
-          <span>🎯 AIM TRAINER</span>
-          <span>★</span>
-          <span>🧠 CHIMP TEST</span>
-          <span>★</span>
-          <span>⌨️ GHOST TYPING</span>
-          <span>★</span>
-          <span>🔥 DAILY #{daily?.challenge.challenge_number ?? '348'}</span>
-          <span>★</span>
-          <span>🥁 BEAT TEMPO</span>
-          <span>★</span>
-          <span>✂️ LINE SPLIT</span>
-          <span>★</span>
-          <span>⚡ REACTION TIME</span>
-          <span>★</span>
-          <span>🎯 AIM TRAINER</span>
-          <span>★</span>
-          <span>🧠 CHIMP TEST</span>
-          <span>★</span>
-          <span>⌨️ GHOST TYPING</span>
-          <span>★</span>
-          <span>🔥 DAILY #{daily?.challenge.challenge_number ?? '348'}</span>
+    <div className="space-y-10 animate-stage-enter">
+      {/* Clean Live Pool Telemetry Bar */}
+      <div className="rounded-2xl border-2 border-[#FFF6E5]/15 bg-[#161410] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono-tabular">
+        <div className="flex flex-wrap items-center gap-4 text-[#FFF6E5]/80">
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-[#3DFFAE]">
+            <span className="w-2 h-2 rounded-full bg-[#3DFFAE] animate-pulse" />
+            LIVE POOL
+          </span>
+          <span>
+            <strong className="text-[#FFF6E5]">{community?.summary.total_players ?? 14}</strong> players
+          </span>
+          <span>
+            <strong className="text-[#D9FF00]">{community?.summary.total_runs ?? 0}</strong> verified runs
+          </span>
+          <span>
+            Daily #{daily?.challenge.challenge_number ?? '—'}:{' '}
+            <strong className="text-[#FFF6E5]">{daily?.participants_today ?? 0}</strong> entries
+          </span>
         </div>
+
+        <button
+          type="button"
+          onClick={onOpenAuth}
+          className="text-xs font-bold text-[#D9FF00] hover:underline cursor-pointer"
+        >
+          {user?.age ? `${user.display_name} · ${user.age}y (${bracket})` : 'Set Name & Age →'}
+        </button>
       </div>
 
-      {/* Asymmetric Pop-Art Bento Hero */}
-      <section className="grid lg:grid-cols-12 gap-5 items-stretch">
-        {/* Main Warm Cream Editorial Poster Block */}
-        <div className="lg:col-span-8 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-7 sm:p-9 shadow-[7px_7px_0px_#D9FF00] flex flex-col justify-between gap-6 relative overflow-hidden">
-          {/* Decorative playful comic shapes */}
-          <div className="hidden sm:block absolute -right-10 -top-10 w-36 h-36 rounded-full bg-[#FF73E6] border-[3px] border-[#0E0D0B] pointer-events-none" />
-          <div className="hidden sm:block absolute right-14 top-16 w-12 h-12 rotate-12 bg-[#2E5BFF] border-[3px] border-[#0E0D0B] rounded-lg pointer-events-none" />
-
-          <div className="flex flex-wrap items-center gap-2.5 relative">
-            <span className="-rotate-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF4D2E] text-[#FFF6E5] border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] text-xs font-mono-tabular font-extrabold uppercase">
+      {/* Focused Editorial Hero + Player Performance Summary */}
+      <section className="grid lg:grid-cols-12 gap-6 items-stretch">
+        <div className="lg:col-span-7 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-7 sm:p-9 shadow-[7px_7px_0px_#D9FF00] flex flex-col justify-between gap-6">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF4D2E] text-[#FFF6E5] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-extrabold uppercase">
               DAILY #{daily?.challenge.challenge_number ?? '—'} LIVE
             </span>
-            <span className="rotate-1 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-extrabold">
-              <Flame className="w-3.5 h-3.5 fill-[#FF4D2E] text-[#FF4D2E]" /> {daily?.current_streak ?? 0}D STREAK
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-extrabold">
+              <Flame className="w-3.5 h-3.5 fill-[#FF4D2E] text-[#FF4D2E]" />{' '}
+              {daily?.current_streak ?? 0}D STREAK
             </span>
           </div>
 
-          <div className="relative space-y-2 max-w-xl">
-            <h1 className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.02] tracking-tight text-[#0E0D0B]">
-              Calibrate your{' '}
+          <div className="space-y-2.5">
+            <h1 className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.04] tracking-tight text-[#0E0D0B]">
+              Benchmark your brain. Beat every{' '}
               <span className="font-serif-funk italic font-normal text-5xl sm:text-6xl text-[#2E5BFF]">
-                weird
-              </span>{' '}
-              brain.
+                millisecond.
+              </span>
             </h1>
-            <p className="text-sm sm:text-base font-medium text-[#0E0D0B]/75 max-w-lg">
-              Perceptle&apos;s 5 daily sensory puzzles + all 8 Human Benchmark tests, mashed into one fast arcade bench.
+            <p className="text-sm sm:text-base font-medium text-[#0E0D0B]/75 max-w-xl">
+              Compare your reaction latency, visual memory, and perceptual accuracy across 13 real-time drills and live age brackets.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 relative pt-1">
-            <button
-              onClick={() => onNavigate('/daily')}
-              className="px-6 py-3.5 btn-hot text-sm inline-flex items-center gap-2 cursor-pointer"
+          {/* Frictionless Name & Age Login Bar for New Visitors */}
+          {needsOnboarding ? (
+            <form
+              onSubmit={handleInlineEnter}
+              className="rounded-2xl bg-[#F3E9D2] border-2 border-[#0E0D0B] p-3.5 space-y-2.5"
             >
-              <Play className="w-4 h-4 fill-[#FFF6E5]" />
-              {daily?.completed
-                ? `Daily Score: ${daily.completed.total_score.toFixed(1)}`
-                : 'Play Daily Challenge'}
-            </button>
-
-            <button
-              onClick={() => onNavigate('/combine')}
-              className="px-6 py-3.5 btn-primary text-sm inline-flex items-center gap-2 cursor-pointer"
-            >
-              <Zap className="w-4 h-4 fill-[#0E0D0B]" /> 5-Test Brain Sprint
-            </button>
-
-            <button
-              onClick={() => onNavigate('/archive')}
-              className="px-4 py-3.5 rounded-xl border-2 border-[#0E0D0B] bg-white hover:bg-[#3DFFAE] text-[#0E0D0B] font-mono-tabular font-extrabold text-xs shadow-[3px_3px_0px_#0E0D0B] transition cursor-pointer"
-            >
-              ARCHIVE
-            </button>
-
-            {daily?.completed && (
-              <span className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E0D0B] text-[#FFF6E5] font-mono-tabular text-xs font-bold">
-                <span>{daily.completed.emoji_grid}</span>
-                <span className={`px-1.5 py-0.5 rounded font-extrabold ${rankColor(daily.completed.rank_grade)}`}>
-                  {daily.completed.rank_grade}
+              <div className="flex items-center justify-between text-[11px] font-mono-tabular font-extrabold uppercase text-[#0E0D0B]/75">
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-[#2E5BFF]" /> Enter with your Name &amp; Age to join rankings &amp; polls
                 </span>
-              </span>
-            )}
-          </div>
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="underline text-[#2E5BFF] cursor-pointer"
+                >
+                  Have a password?
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-12 gap-2">
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={32}
+                  value={quickName}
+                  onChange={(e) => setQuickName(e.target.value)}
+                  placeholder="Your Name (e.g. Aditya)"
+                  className="sm:col-span-6 px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-xs font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none"
+                />
+                <input
+                  type="number"
+                  required
+                  min={5}
+                  max={120}
+                  value={quickAge}
+                  onChange={(e) => setQuickAge(e.target.value)}
+                  placeholder="Age"
+                  className="sm:col-span-2 px-3 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-xs font-mono-tabular font-bold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={entering}
+                  className="sm:col-span-4 py-2.5 px-4 rounded-xl bg-[#0E0D0B] hover:bg-[#2E5BFF] text-[#D9FF00] hover:text-white border-2 border-[#0E0D0B] font-display font-extrabold text-xs cursor-pointer transition disabled:opacity-50"
+                >
+                  {entering ? 'Joining...' : 'Join Arena →'}
+                </button>
+              </div>
+              {enterError && (
+                <div className="text-xs font-bold text-[#FF4D2E]">{enterError}</div>
+              )}
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                onClick={() => onNavigate('/daily')}
+                className="px-6 py-3.5 btn-hot text-sm inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Play className="w-4 h-4 fill-[#FFF6E5]" />
+                {daily?.completed
+                  ? `Daily Score: ${daily.completed.total_score.toFixed(1)}`
+                  : 'Play Daily Challenge'}
+              </button>
+
+              <button
+                onClick={() => onNavigate('/combine')}
+                className="px-6 py-3.5 btn-primary text-sm inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Zap className="w-4 h-4 fill-[#0E0D0B]" /> 5-Test Brain Sprint
+              </button>
+
+              <button
+                onClick={() => onNavigate('/archive')}
+                className="px-4 py-3.5 rounded-xl border-2 border-[#0E0D0B] bg-white hover:bg-[#3DFFAE] text-[#0E0D0B] font-mono-tabular font-extrabold text-xs shadow-[3px_3px_0px_#0E0D0B] transition cursor-pointer"
+              >
+                ARCHIVE
+              </button>
+            </div>
+          )}
+
+          {needsOnboarding && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => onNavigate('/daily')}
+                className="px-5 py-3 btn-hot text-xs inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-[#FFF6E5]" /> Play Daily #{daily?.challenge.challenge_number ?? '—'}
+              </button>
+              <button
+                onClick={() => onNavigate('/combine')}
+                className="px-5 py-3 btn-primary text-xs inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Zap className="w-3.5 h-3.5 fill-[#0E0D0B]" /> 5-Test Brain Sprint
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Right Electric Cobalt Status Sticker Block */}
-        <div className="lg:col-span-4 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#2E5BFF] text-[#FFF6E5] p-6 sm:p-7 shadow-[7px_7px_0px_#FF73E6] flex flex-col justify-between gap-5">
-          <div className="flex items-center justify-between">
-            <span className="px-2.5 py-1 rounded-lg bg-[#0E0D0B] text-[#D9FF00] font-mono-tabular text-xs font-extrabold uppercase">
-              PLAYER CARD
-            </span>
-            <span className="font-mono-tabular text-xs font-bold text-[#FFF6E5]/85">
-              LVL {xpLevel}
-            </span>
+        {/* Right: Your Performance + Recent Runs History */}
+        <div className="lg:col-span-5 rounded-3xl border-[3px] border-[#0E0D0B] bg-[#2E5BFF] text-[#FFF6E5] p-6 sm:p-7 shadow-[7px_7px_0px_#FF73E6] flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-lg bg-[#0E0D0B] text-[#D9FF00] font-mono-tabular text-xs font-extrabold uppercase flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5" />
+                {user?.display_name ?? 'Guest'}
+              </span>
+              {user?.age && (
+                <span className="px-2 py-1 rounded-lg bg-[#FFF6E5] text-[#0E0D0B] border-2 border-[#0E0D0B] font-mono-tabular text-[11px] font-extrabold">
+                  {user.age}y · {bracket}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="font-mono-tabular text-[11px] font-bold underline text-[#FFF6E5]/85 hover:text-[#D9FF00] cursor-pointer"
+            >
+              Edit
+            </button>
           </div>
 
-          <div>
-            <div className="text-xs font-mono-tabular uppercase tracking-wider text-[#FFF6E5]/75">
-              Neuro-Index Rating
+          <div className="flex items-baseline justify-between gap-4">
+            <div>
+              <div className="text-[11px] font-mono-tabular uppercase tracking-wider text-[#FFF6E5]/75">
+                Your Neuro-Index
+              </div>
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-display font-extrabold text-5xl font-mono-tabular text-[#D9FF00]">
+                  {neuro?.neuro_index ?? 0}
+                </span>
+                <span className="font-serif-funk italic text-2xl text-[#FFF6E5]">
+                  {neuro?.tier ?? 'Initiate'}
+                </span>
+              </div>
             </div>
-            <div className="flex items-baseline gap-2.5 mt-1">
-              <span className="font-display font-extrabold text-5xl font-mono-tabular text-[#D9FF00]">
-                {profile?.neuro_index ?? 0}
-              </span>
-              <span className="font-serif-funk italic text-2xl text-[#FFF6E5]">
-                {profile?.tier ?? 'Initiate'}
-              </span>
+            <div className="text-right font-mono-tabular">
+              <div className="text-xs font-extrabold">{neuro?.disciplines_completed ?? 0} / 13</div>
+              <div className="text-[10px] text-[#FFF6E5]/70">TESTS DONE</div>
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-[11px] font-mono-tabular font-bold">
-              <span>PROGRESS</span>
-              <span>{profile?.disciplines_completed ?? 0} / 13 GAMES</span>
+          <div className="h-3 rounded-lg bg-[#0E0D0B] border border-[#0E0D0B] p-0.5">
+            <div
+              className="h-full rounded-sm bg-[#3DFFAE] transition-all duration-500"
+              style={{ width: `${Math.max(8, xpProgress)}%` }}
+            />
+          </div>
+
+          {/* Previous Personal Runs OR Live Community Averages */}
+          <div className="rounded-2xl bg-[#0E0D0B] border-2 border-[#0E0D0B] p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-mono-tabular uppercase tracking-wider text-[#FFF6E5]/60 font-bold">
+              <span>
+                {recentRuns.length > 0 ? 'Your Recent Activity' : 'Community Baselines To Beat'}
+              </span>
+              <span>{recentRuns.length > 0 ? `${recentRuns.length} saved` : 'Live Data'}</span>
             </div>
-            <div className="h-4 rounded-lg bg-[#0E0D0B] border-2 border-[#0E0D0B] p-0.5">
-              <div
-                className="h-full rounded-sm bg-[#3DFFAE] transition-all duration-500"
-                style={{ width: `${Math.max(10, xpProgress)}%` }}
-              />
-            </div>
+
+            {recentRuns.length > 0 ? (
+              <div className="space-y-1.5">
+                {recentRuns.slice(0, 3).map((run) => {
+                  const meta = DISCIPLINE_META[run.game_id];
+                  const g = games.find((x) => x.id === run.game_id);
+                  return (
+                    <button
+                      key={run.id}
+                      type="button"
+                      onClick={() => onNavigate(`/play/${run.game_id}`)}
+                      className="w-full flex items-center justify-between text-xs font-mono-tabular px-2.5 py-1.5 rounded-lg bg-[#1A1814] hover:bg-[#27231C] transition cursor-pointer"
+                    >
+                      <span className="font-bold text-[#FFF6E5]">{meta.plainTitle}</span>
+                      <span className="text-[#D9FF00] font-extrabold">
+                        {g ? formatRawMetric(run.raw_value, g.unit) : run.raw_value} · Top{' '}
+                        {Math.max(0.1, 100 - run.percentile).toFixed(0)}%
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-1.5 text-xs font-mono-tabular">
+                <div className="flex justify-between px-2 py-1 rounded bg-[#1A1814]">
+                  <span className="text-[#FFF6E5]/75">Pool Avg Neuro-Index</span>
+                  <span className="font-extrabold text-[#D9FF00]">
+                    {Math.round(community?.summary.avg_neuro_index ?? 620)} pts
+                  </span>
+                </div>
+                <div className="flex justify-between px-2 py-1 rounded bg-[#1A1814]">
+                  <span className="text-[#FFF6E5]/75">Avg Reaction Target</span>
+                  <span className="font-extrabold text-[#3DFFAE]">245 ms</span>
+                </div>
+                <div className="flex justify-between px-2 py-1 rounded bg-[#1A1814]">
+                  <span className="text-[#FFF6E5]/75">Avg Typing Benchmark</span>
+                  <span className="font-extrabold text-[#FF73E6]">64 WPM</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <button
             onClick={() => onNavigate('/profile')}
             className="w-full py-2.5 rounded-xl bg-[#FFF6E5] hover:bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] font-mono-tabular text-xs font-extrabold uppercase cursor-pointer transition"
           >
-            Open Radar &amp; Badges →
+            View Full Stats &amp; Radar →
           </button>
         </div>
       </section>
 
-      {/* Filter Pills + Funky Color-Blocked Game Grid */}
+      {/* Clean, Un-Clustered 3-Column Game Grid */}
       <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ['all', `ALL GAMES (${games.length})`],
-                ['cognitive', `HUMAN BENCHMARK (${cognitive.length})`],
-                ['perceptual', `PERCEPTUAL LAB (${perceptual.length})`],
+                ['all', `All Tests (${games.length})`],
+                ['cognitive', `Human Benchmark (${cognitive.length})`],
+                ['perceptual', `Perceptual Lab (${perceptual.length})`],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -183,7 +351,7 @@ export function HomePage({ games, daily, profile, onNavigate }: HomePageProps) {
                 className={`px-4 py-2 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
                   tab === id
                     ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[3px_3px_0px_#FF73E6]'
-                    : 'bg-[#171512] text-[#FFF6E5] border-[#FFF6E5]/30 hover:border-[#FFF6E5]'
+                    : 'bg-[#171512] text-[#FFF6E5] border-[#FFF6E5]/25 hover:border-[#FFF6E5]'
                 }`}
               >
                 {label}
@@ -191,65 +359,72 @@ export function HomePage({ games, daily, profile, onNavigate }: HomePageProps) {
             ))}
           </div>
 
-          <span className="font-mono-tabular text-xs text-[#FFF6E5]/60">
-            PICK A TILE TO PLAY
+          <span className="font-mono-tabular text-xs text-[#FFF6E5]/55">
+            Distraction-free Focus Mode in every test
           </span>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {shown.map((game) => {
             const meta = DISCIPLINE_META[game.id];
-            const textColor = meta.inkText ? 'text-[#0E0D0B]' : 'text-[#FFF6E5]';
-            const subTextColor = meta.inkText ? 'text-[#0E0D0B]/75' : 'text-[#FFF6E5]/80';
-
             return (
               <button
                 key={game.id}
                 onClick={() => onNavigate(`/play/${game.slug}`)}
-                style={{
-                  backgroundColor: meta.bgHex,
-                  boxShadow: `6px 6px 0px ${meta.shadowColor}`,
-                }}
-                className={`group rounded-3xl p-5 text-left border-[3px] border-[#0E0D0B] transition-all duration-150 hover:-translate-y-1 ${meta.tiltClass} flex flex-col justify-between gap-4 min-h-[210px] relative overflow-hidden cursor-pointer ${textColor}`}
+                style={{ boxShadow: `5px 5px 0px ${meta.bgHex}` }}
+                className="group rounded-3xl p-5 text-left border-[2.5px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] hover:-translate-y-1 transition-all duration-150 flex flex-col justify-between gap-4 min-h-[196px] cursor-pointer"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-lg border-2 text-[10px] font-mono-tabular font-extrabold uppercase tracking-wider ${meta.badgeClass}`}
+                <div className="flex items-start justify-between gap-3">
+                  <div
+                    style={{ backgroundColor: meta.bgHex }}
+                    className="w-14 h-14 rounded-2xl border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0"
                   >
-                    {meta.codename}
-                  </span>
-
-                  {/* Custom Hand-Crafted SVG Artwork */}
-                  <div className="-mt-1 -mr-1 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-200">
                     <CardArtwork id={game.id} inkText={meta.inkText} />
                   </div>
+
+                  <span className="px-2.5 py-1 rounded-lg border-2 border-[#0E0D0B] bg-[#F3E9D2] text-[#0E0D0B] text-[10px] font-mono-tabular font-extrabold uppercase tracking-wider">
+                    {meta.codename}
+                  </span>
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="font-display font-extrabold text-xl tracking-tight leading-tight">
+                  <h3 className="font-display font-extrabold text-xl tracking-tight text-[#0E0D0B]">
                     {meta.plainTitle}
                   </h3>
-                  <p className={`text-xs font-medium leading-snug ${subTextColor}`}>
+                  <p className="text-xs font-medium text-[#0E0D0B]/70 leading-relaxed line-clamp-2">
                     {meta.howToPlay}
                   </p>
                 </div>
 
-                <div className="pt-2 border-t-2 border-[#0E0D0B]/15 flex items-center justify-between text-xs font-mono-tabular font-extrabold">
+                <div className="flex items-center justify-between pt-2.5 border-t-2 border-[#0E0D0B]/10 font-mono-tabular text-[11px] font-bold">
                   {game.personal_best ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0E0D0B] text-[#D9FF00]">
-                      <Trophy className="w-3 h-3 text-[#FF73E6]" />
-                      {formatRawMetric(game.personal_best.best_raw_value, game.unit)}
+                    <span className="text-[#2E5BFF] font-extrabold">
+                      Best: {formatRawMetric(game.personal_best.best_raw_value, game.unit)} ·{' '}
+                      {game.personal_best.run_count} runs
                     </span>
                   ) : (
-                    <span>PLAY →</span>
+                    <span className="text-[#0E0D0B]/60">
+                      Avg: {Math.round(game.prior_mean)} {game.unit} · {game.global_runs} runs
+                    </span>
                   )}
-                  <span className="opacity-65 uppercase text-[10px]">{game.unit}</span>
+                  <span className="inline-flex items-center gap-1 font-extrabold text-[#0E0D0B] group-hover:translate-x-1 transition-transform">
+                    Play <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
                 </div>
               </button>
             );
           })}
         </div>
       </section>
+
+      {/* Interactive Community Poll & Age Bracket Data Pool */}
+      <CommunityPulseSection
+        community={community}
+        user={user}
+        onCommunityUpdated={onCommunityUpdated}
+        onNavigate={onNavigate}
+        onOpenAuth={onOpenAuth}
+      />
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const sizeRef = useRef({ w: 720, h: 430 });
+  const sizeRef = useRef({ w: 720, h: 480 });
 
   const fxRef = useRef(new FxLayer());
   const targetRef = useRef({
@@ -75,7 +75,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
       if (!wrapRef.current) return;
       const rect = wrapRef.current.getBoundingClientRect();
       if (rect.width > 100) {
-        sizeRef.current = { w: rect.width, h: 430 };
+        sizeRef.current = { w: rect.width, h: 480 };
       }
     };
     updateSize();
@@ -229,9 +229,10 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
       setAvgMs(Math.round(runningMean));
 
       soundEngine.hit(nextCombo);
+      const hitTag = splitMs < 240 ? `SNAP ${Math.round(splitMs)}ms` : `${Math.round(splitMs)}ms`;
       fxRef.current.burst(t.x, t.y, nextCombo >= 10 ? '#3DFFAE' : '#D9FF00', 16, 260);
       fxRef.current.ring(t.x, t.y, '#D9FF00', 62);
-      fxRef.current.popLabel(t.x, t.y - 18, `${Math.round(splitMs)}ms`, '#FFF6E5');
+      fxRef.current.popLabel(t.x, t.y - 18, hitTag, splitMs < 240 ? '#D9FF00' : '#FFF6E5');
 
       if (nextLeft <= 0) {
         const durationMs = Math.max(4600, Math.round(now - runStartRef.current));
@@ -289,7 +290,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
 
       <div
         ref={wrapRef}
-        className="relative w-full h-[430px] rounded-3xl arena-stage overflow-hidden select-none"
+        className="relative w-full h-[480px] rounded-3xl arena-stage overflow-hidden select-none"
       >
         {!started ? (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center space-y-5">
@@ -338,7 +339,7 @@ export function AimTrainerGame({ onBeginRun, onComplete }: Props) {
           <canvas
             ref={canvasRef}
             onPointerDown={handlePointerDown}
-            style={{ width: '100%', height: '430px' }}
+            style={{ width: '100%', height: '480px' }}
             className="block cursor-crosshair touch-none"
           />
         )}

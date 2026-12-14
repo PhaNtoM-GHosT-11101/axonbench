@@ -1,10 +1,11 @@
 import type {
+  CommunitySnapshot,
   DailyFetchResponse,
   DailyLeaderboardEntry,
   DailySubmitResponse,
-  DistributionReport,
   GameCatalogItem,
   GameId,
+  GameTelemetryResponse,
   GlobalLeaderboardEntry,
   ProfileResponse,
   StartChallengeResponse,
@@ -62,14 +63,32 @@ export async function ensureGuestSession(): Promise<{ user: UserRecord; token: s
   return res;
 }
 
+export async function quickEnterPlayer(
+  displayName: string,
+  age: number
+): Promise<{ user: UserRecord; token: string }> {
+  const res = await request<{ user: UserRecord; token: string }>('/api/auth/enter', {
+    method: 'POST',
+    body: JSON.stringify({ display_name: displayName, age }),
+  });
+  setStoredToken(res.token);
+  return res;
+}
+
 export async function registerAccount(
   username: string,
   password: string,
-  displayName?: string
+  displayName?: string,
+  age?: number
 ): Promise<{ user: UserRecord; token: string }> {
   const res = await request<{ user: UserRecord; token: string }>('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ username, password, display_name: displayName || undefined }),
+    body: JSON.stringify({
+      username,
+      password,
+      display_name: displayName || undefined,
+      age: age ?? undefined,
+    }),
   });
   setStoredToken(res.token);
   return res;
@@ -91,8 +110,26 @@ export async function fetchGames(): Promise<GameCatalogItem[]> {
   return request<GameCatalogItem[]>('/api/games');
 }
 
-export async function fetchDistribution(gameId: GameId): Promise<DistributionReport> {
-  return request<DistributionReport>(`/api/stats/${gameId}`);
+export async function fetchDistribution(gameId: GameId): Promise<GameTelemetryResponse> {
+  return request<GameTelemetryResponse>(`/api/stats/${gameId}`);
+}
+
+export async function fetchCommunity(): Promise<CommunitySnapshot> {
+  return request<CommunitySnapshot>('/api/community');
+}
+
+export async function votePoll(
+  optionId: string,
+  pollId?: string
+): Promise<CommunitySnapshot & { guest_token: string | null }> {
+  const res = await request<CommunitySnapshot & { guest_token: string | null }>('/api/community/poll', {
+    method: 'POST',
+    body: JSON.stringify({ option_id: optionId, poll_id: pollId }),
+  });
+  if (res.guest_token) {
+    setStoredToken(res.guest_token);
+  }
+  return res;
 }
 
 export async function startChallenge(

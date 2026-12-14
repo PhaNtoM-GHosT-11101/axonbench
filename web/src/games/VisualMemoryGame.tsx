@@ -15,13 +15,16 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
   const [targets, setTargets] = useState<Set<number>>(new Set());
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [wrong, setWrong] = useState<Set<number>>(new Set());
+  const [memProgress, setMemProgress] = useState(100);
 
   const runStartRef = useRef<number>(0);
   const timerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(
     () => () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     },
     []
   );
@@ -41,11 +44,24 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
     setPicked(new Set());
     setWrong(new Set());
     setPhase('memorize');
+    setMemProgress(100);
+
+    const viewMs = Math.max(1150, 1650 - lvl * 18);
+    const startAt = performance.now();
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    const tick = (now: number) => {
+      const pct = Math.max(0, 100 - ((now - startAt) / viewMs) * 100);
+      setMemProgress(pct);
+      if (now - startAt < viewMs) {
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    };
+    rafRef.current = requestAnimationFrame(tick);
 
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       setPhase('recall');
-    }, Math.max(1000, 1500 - lvl * 22));
+    }, viewMs);
   };
 
   const startGame = async () => {
@@ -125,7 +141,7 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
         </div>
       </div>
 
-      <div className="rounded-3xl arena-stage p-6 sm:p-8 flex flex-col items-center justify-center min-h-[420px] relative overflow-hidden">
+      <div className="rounded-3xl arena-stage p-6 sm:p-8 flex flex-col items-center justify-center min-h-[470px] relative overflow-hidden">
         {phase === 'idle' ? (
           <div className="text-center space-y-5">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF73E6] border-[2.5px] border-[#0E0D0B] shadow-[4px_4px_0px_#D9FF00] rotate-3 flex items-center justify-center text-[#0E0D0B]">
@@ -147,16 +163,24 @@ export function VisualMemoryGame({ onBeginRun, onComplete }: Props) {
           </div>
         ) : (
           <div className="space-y-4 w-full flex flex-col items-center">
-            <div className="h-6 flex items-center justify-center">
-              {phase === 'clear' ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#3DFFAE] border-2 border-[#0E0D0B] text-[#0E0D0B] text-xs font-extrabold animate-pop-in">
-                  <Sparkles className="w-3.5 h-3.5" /> LEVEL CLEAR!
-                </span>
-              ) : (
-                <span className="text-xs font-mono-tabular font-bold uppercase tracking-[0.2em] text-[#FFF6E5]/65">
-                  {phase === 'memorize' ? 'Memorize Pattern...' : 'Flip Matching Tiles'}
-                </span>
-              )}
+            <div className="w-full max-w-[370px] space-y-2 text-center">
+              <div className="h-6 flex items-center justify-center">
+                {phase === 'clear' ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#3DFFAE] border-2 border-[#0E0D0B] text-[#0E0D0B] text-xs font-extrabold animate-pop-in">
+                    <Sparkles className="w-3.5 h-3.5" /> LEVEL CLEAR!
+                  </span>
+                ) : (
+                  <span className="text-xs font-mono-tabular font-bold uppercase tracking-[0.2em] text-[#FFF6E5]/70">
+                    {phase === 'memorize' ? 'Memorize Pattern...' : `Find ${targets.size - picked.size} Remaining`}
+                  </span>
+                )}
+              </div>
+              <div className="h-1.5 rounded-full bg-[#0E0D0B] overflow-hidden border border-[#FFF6E5]/15">
+                <div
+                  className="h-full bg-[#D9FF00] transition-none"
+                  style={{ width: phase === 'memorize' ? `${memProgress}%` : phase === 'clear' ? '100%' : '0%' }}
+                />
+              </div>
             </div>
 
             <div

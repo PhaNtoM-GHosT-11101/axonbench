@@ -1,21 +1,44 @@
-import { useState, type FormEvent } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
-import { loginAccount, registerAccount } from '../lib/api';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ShieldCheck, Sparkles, X } from 'lucide-react';
+import { loginAccount, quickEnterPlayer, registerAccount } from '../lib/api';
 import type { UserRecord } from '../types/api';
 
 interface AuthModalProps {
   open: boolean;
+  initialTab?: 'enter' | 'register' | 'login';
+  currentUser?: UserRecord | null;
   onClose: () => void;
   onAuthenticated: (user: UserRecord) => void;
 }
 
-export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
-  const [tab, setTab] = useState<'register' | 'login'>('register');
+export function AuthModal({
+  open,
+  initialTab = 'enter',
+  currentUser,
+  onClose,
+  onAuthenticated,
+}: AuthModalProps) {
+  const [tab, setTab] = useState<'enter' | 'register' | 'login'>(initialTab);
+  const [nameInput, setNameInput] = useState('');
+  const [ageInput, setAgeInput] = useState('');
   const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setTab(initialTab);
+    setError(null);
+    if (currentUser) {
+      if (!currentUser.display_name.startsWith('Guest-')) {
+        setNameInput(currentUser.display_name);
+      }
+      if (currentUser.age !== null && currentUser.age !== undefined) {
+        setAgeInput(String(currentUser.age));
+      }
+    }
+  }, [open, initialTab, currentUser]);
 
   if (!open) return null;
 
@@ -24,14 +47,29 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
     setError(null);
     setLoading(true);
     try {
-      const res =
-        tab === 'register'
-          ? await registerAccount(username, password, displayName)
-          : await loginAccount(username, password);
-      onAuthenticated(res.user);
-      onClose();
+      if (tab === 'enter') {
+        const parsedAge = Number(ageInput);
+        if (!Number.isFinite(parsedAge) || parsedAge < 5 || parsedAge > 120) {
+          throw new Error('Please enter an age between 5 and 120');
+        }
+        const res = await quickEnterPlayer(nameInput.trim(), Math.round(parsedAge));
+        onAuthenticated(res.user);
+        onClose();
+      } else if (tab === 'register') {
+        const parsedAge = ageInput.trim() ? Math.round(Number(ageInput)) : undefined;
+        if (parsedAge !== undefined && (!Number.isFinite(parsedAge) || parsedAge < 5 || parsedAge > 120)) {
+          throw new Error('Please enter a valid age between 5 and 120');
+        }
+        const res = await registerAccount(username, password, nameInput.trim() || undefined, parsedAge);
+        onAuthenticated(res.user);
+        onClose();
+      } else {
+        const res = await loginAccount(username, password);
+        onAuthenticated(res.user);
+        onClose();
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed');
+      setError(err instanceof Error ? err.message : 'Could not update session');
     } finally {
       setLoading(false);
     }
@@ -48,91 +86,157 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
         </button>
 
         <div className="flex items-center gap-3 mb-5 pr-8">
-          <div className="w-11 h-11 rounded-2xl bg-[#FF73E6] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] flex items-center justify-center text-[#0E0D0B] shrink-0">
-            <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
+          <div className="w-11 h-11 rounded-2xl bg-[#D9FF00] border-2 border-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B] flex items-center justify-center text-[#0E0D0B] shrink-0">
+            {tab === 'enter' ? (
+              <Sparkles className="w-5 h-5 stroke-[2.5]" />
+            ) : (
+              <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
+            )}
           </div>
           <div>
             <h2 className="font-display font-extrabold text-xl text-[#0E0D0B] leading-tight">
-              {tab === 'register' ? 'Claim Your Neuro Profile' : 'Sign In to AxonBench'}
+              {tab === 'enter'
+                ? 'Player Profile'
+                : tab === 'register'
+                ? 'Save Permanent Handle'
+                : 'Sign In to AxonBench'}
             </h2>
             <p className="text-xs font-medium text-[#0E0D0B]/70 mt-0.5">
-              Guest runs & daily streaks automatically merge into your handle.
+              {tab === 'enter'
+                ? 'Enter your name & age to join leaderboards and vote in polls.'
+                : 'Keeps all your runs, poll votes, and streaks across devices.'}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 bg-[#E9DFC9] p-1.5 rounded-2xl mb-5 border-2 border-[#0E0D0B]">
-          <button
-            type="button"
-            onClick={() => { setTab('register'); setError(null); }}
-            className={`py-2 text-xs font-display font-extrabold uppercase tracking-wider rounded-xl transition cursor-pointer ${
-              tab === 'register'
-                ? 'bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
-                : 'text-[#0E0D0B]/65 hover:text-[#0E0D0B]'
-            }`}
-          >
-            Claim Handle
-          </button>
-          <button
-            type="button"
-            onClick={() => { setTab('login'); setError(null); }}
-            className={`py-2 text-xs font-display font-extrabold uppercase tracking-wider rounded-xl transition cursor-pointer ${
-              tab === 'login'
-                ? 'bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
-                : 'text-[#0E0D0B]/65 hover:text-[#0E0D0B]'
-            }`}
-          >
-            Sign In
-          </button>
+        <div className="grid grid-cols-3 gap-1.5 bg-[#E9DFC9] p-1.5 rounded-2xl mb-5 border-2 border-[#0E0D0B]">
+          {(
+            [
+              ['enter', 'Name & Age'],
+              ['register', 'Save Handle'],
+              ['login', 'Sign In'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+                setError(null);
+              }}
+              className={`py-2 text-[11px] font-display font-extrabold uppercase tracking-wider rounded-xl transition cursor-pointer ${
+                tab === id
+                  ? 'bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B]'
+                  : 'text-[#0E0D0B]/65 hover:text-[#0E0D0B]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
-              Username (leaderboard handle)
-            </label>
-            <input
-              type="text"
-              required
-              minLength={3}
-              maxLength={24}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. neural_ace"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
-            />
-          </div>
-
-          {tab === 'register' && (
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
-                Display Name (optional)
-              </label>
-              <input
-                type="text"
-                maxLength={32}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Neural Ace"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
-              />
-            </div>
+          {tab === 'enter' && (
+            <>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
+                  Your Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={32}
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  placeholder="e.g. Aditya"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
+                  Your Age
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={5}
+                  max={120}
+                  value={ageInput}
+                  onChange={(e) => setAgeInput(e.target.value)}
+                  placeholder="e.g. 22"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-mono-tabular font-semibold text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                />
+              </div>
+            </>
           )}
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
-            />
-          </div>
+          {tab !== 'enter' && (
+            <>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
+                  Username (handle)
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={24}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="e.g. neural_ace"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                />
+              </div>
+
+              {tab === 'register' && (
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="col-span-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
+                      Display Name
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={32}
+                      value={nameInput}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      placeholder="Aditya"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
+                      Age
+                    </label>
+                    <input
+                      type="number"
+                      min={5}
+                      max={120}
+                      value={ageInput}
+                      onChange={(e) => setAgeInput(e.target.value)}
+                      placeholder="22"
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-mono-tabular font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#0E0D0B] mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0E0D0B] text-sm font-medium text-[#0E0D0B] placeholder:text-[#0E0D0B]/40 focus:outline-none focus:ring-2 focus:ring-[#2E5BFF]"
+                />
+              </div>
+            </>
+          )}
 
           {error && (
             <div className="px-3.5 py-2 rounded-xl bg-[#FF4D2E] border-2 border-[#0E0D0B] text-xs font-bold text-[#FFF6E5]">
@@ -146,10 +250,12 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
             className="w-full py-3 btn-primary text-xs disabled:opacity-50 cursor-pointer"
           >
             {loading
-              ? 'Securing session...'
+              ? 'Saving...'
+              : tab === 'enter'
+              ? 'Save Name & Age →'
               : tab === 'register'
-              ? 'Claim Profile & Sync Stats'
-              : 'Sign In & Merge Guest Stats'}
+              ? 'Create Account & Merge Stats'
+              : 'Sign In & Sync Stats'}
           </button>
         </form>
       </div>

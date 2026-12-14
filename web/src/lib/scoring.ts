@@ -70,6 +70,15 @@ export function simulateTrackTrajectory(params: {
   };
 }
 
+export function ageBracket(age: number | null | undefined): string {
+  if (age === null || age === undefined) return 'Unknown';
+  if (age < 18) return '<18';
+  if (age <= 24) return '18-24';
+  if (age <= 34) return '25-34';
+  if (age <= 44) return '35-44';
+  return '45+';
+}
+
 export function rankColor(grade: string): string {
   switch (grade) {
     case 'S+':

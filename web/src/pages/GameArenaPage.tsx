@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { AimTrainerGame } from '../games/AimTrainerGame';
 import { ChimpTestGame } from '../games/ChimpTestGame';
 import { NumberMemoryGame } from '../games/NumberMemoryGame';
@@ -16,21 +15,33 @@ import { VisualMemoryGame } from '../games/VisualMemoryGame';
 import { DISCIPLINE_META, displayTitle } from '../games/registry';
 import { fetchDistribution, startChallenge, submitRun } from '../lib/api';
 import { soundEngine } from '../lib/audio';
-import { formatRawMetric } from '../lib/scoring';
-import type { DistributionReport, GameCatalogItem, SubmitRunResponse } from '../types/api';
+import { ageBracket, formatRawMetric } from '../lib/scoring';
+import type {
+  GameCatalogItem,
+  GameTelemetryResponse,
+  SubmitRunResponse,
+  UserRecord,
+} from '../types/api';
 import { ResultModal } from '../components/ResultModal';
 
 interface GameArenaPageProps {
   game: GameCatalogItem;
   allGames: GameCatalogItem[];
+  user: UserRecord | null;
   onNavigate: (path: string) => void;
   onRunRecorded: () => Promise<void>;
 }
 
-export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: GameArenaPageProps) {
+export function GameArenaPage({
+  game,
+  allGames,
+  user,
+  onNavigate,
+  onRunRecorded,
+}: GameArenaPageProps) {
   const [runKey, setRunKey] = useState(0);
   const [result, setResult] = useState<SubmitRunResponse | null>(null);
-  const [dist, setDist] = useState<DistributionReport | null>(null);
+  const [telemetry, setTelemetry] = useState<GameTelemetryResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,7 +53,7 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
     challengeTokenRef.current = null;
     setRunKey((k) => k + 1);
     void fetchDistribution(game.id)
-      .then(setDist)
+      .then(setTelemetry)
       .catch(() => {});
   }, [game.id]);
 
@@ -71,7 +82,7 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
       });
       challengeTokenRef.current = null;
       setResult(submitted);
-      setDist(submitted.distribution);
+      void fetchDistribution(game.id).then(setTelemetry).catch(() => {});
       soundEngine.fanfare(submitted.normalized_score >= 84);
       await onRunRecorded();
     } catch (err) {
@@ -91,6 +102,9 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
   const meta = DISCIPLINE_META[game.id];
   const currentIdx = allGames.findIndex((g) => g.id === game.id);
   const nextGame = allGames.length > 1 ? allGames[(currentIdx + 1) % allGames.length] : null;
+  const userGroup = ageBracket(user?.age);
+  const bracketStat = telemetry?.age_stats.find((s) => s.bracket === userGroup);
+  const recentRuns = telemetry?.user_recent_runs ?? [];
 
   const renderGame = () => {
     switch (game.id) {
@@ -120,43 +134,57 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
         return <PerceptTempoGame key={runKey} onBeginRun={handleBeginRun} onComplete={handleComplete} />;
       case 'percept_split':
         return <PerceptSplitGame key={runKey} onBeginRun={handleBeginRun} onComplete={handleComplete} />;
+      default:
+        return null;
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 animate-stage-enter">
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[#FFF6E5] text-[#0E0D0B] border-[2.5px] border-[#0E0D0B] shadow-[5px_5px_0px_#D9FF00]">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => onNavigate('/')}
-            className="w-10 h-10 rounded-xl bg-white border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] hover:bg-[#D9FF00] flex items-center justify-center text-[#0E0D0B] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
-          </button>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display font-extrabold text-xl text-[#0E0D0B] tracking-tight">
-                {meta.plainTitle}
-              </h1>
-              <span className={`text-[10px] font-mono-tabular font-bold uppercase tracking-widest px-2 py-0.5 rounded-md ${meta.badgeClass}`}>
-                {meta.codename}
-              </span>
-            </div>
-            <p className="text-xs font-medium text-[#0E0D0B]/75 mt-0.5">{meta.howToPlay}</p>
-          </div>
+    <div className="w-full space-y-4 animate-stage-enter">
+      {/* Quiet, Low-Contrast Studio Header (Zero Visual Distraction During Play) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-2.5">
+          <h1 className="font-display font-extrabold text-xl text-[#FFF6E5] tracking-tight">
+            {meta.plainTitle}
+          </h1>
+          <span className="text-[10px] font-mono-tabular font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#221E18] text-[#FFF6E5]/70 border border-[#FFF6E5]/15">
+            {meta.codename}
+          </span>
         </div>
 
-        <div className="text-right text-xs font-mono-tabular px-3 py-1.5 rounded-xl bg-[#0E0D0B] text-[#FFF6E5] border-2 border-[#0E0D0B]">
-          <div className="text-[10px] uppercase tracking-wider text-[#FFF6E5]/60 font-bold">
-            {game.personal_best ? 'Personal Best' : 'Global Median'}
-          </div>
-          <div className="font-extrabold text-[#D9FF00] text-sm">
-            {game.personal_best
-              ? formatRawMetric(game.personal_best.best_raw_value, game.unit)
-              : dist
-              ? `${dist.median} ${game.unit}`
-              : '—'}
-          </div>
+        <div className="flex flex-wrap items-center gap-4 text-xs font-mono-tabular text-[#FFF6E5]/70">
+          {game.personal_best && (
+            <span>
+              Best:{' '}
+              <strong className="text-[#D9FF00]">
+                {formatRawMetric(game.personal_best.best_raw_value, game.unit)}
+              </strong>
+            </span>
+          )}
+          {recentRuns.length > 0 && (
+            <span>
+              Last:{' '}
+              <strong className="text-[#3DFFAE]">
+                {formatRawMetric(recentRuns[0].raw_value, game.unit)}
+              </strong>
+            </span>
+          )}
+          {bracketStat && (
+            <span>
+              Age {bracketStat.bracket} Avg:{' '}
+              <strong className="text-[#FF73E6]">
+                {formatRawMetric(bracketStat.avg_raw_value, game.unit)}
+              </strong>
+            </span>
+          )}
+          {telemetry && (
+            <span>
+              Pool Median:{' '}
+              <strong className="text-[#FFF6E5]">
+                {telemetry.median} {game.unit}
+              </strong>
+            </span>
+          )}
         </div>
       </div>
 
@@ -173,13 +201,15 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
       )}
 
       {submitting ? (
-        <div className="arena-stage rounded-3xl p-12 text-center font-mono-tabular text-xs font-bold text-[#D9FF00]">
+        <div className="arena-stage rounded-3xl p-16 text-center font-mono-tabular text-xs font-bold text-[#D9FF00]">
           Recording verified telemetry...
         </div>
       ) : result ? (
         <ResultModal
           game={game}
           result={result}
+          recentRuns={recentRuns}
+          ageStat={bracketStat}
           onRetry={handleRetry}
           onNextGame={nextGame ? () => onNavigate(`/play/${nextGame.slug}`) : undefined}
           nextGameLabel={nextGame ? `Next: ${displayTitle(nextGame)}` : undefined}
@@ -187,27 +217,6 @@ export function GameArenaPage({ game, allGames, onNavigate, onRunRecorded }: Gam
       ) : (
         renderGame()
       )}
-
-      <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-        {allGames.map((item) => {
-          const m = DISCIPLINE_META[item.id];
-          const active = item.id === game.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onNavigate(`/play/${item.slug}`)}
-              style={active ? { backgroundColor: m.bgHex, color: m.inkText ? '#0E0D0B' : '#FFF6E5' } : undefined}
-              className={`px-3 py-1.5 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
-                active
-                  ? 'border-[#0E0D0B] shadow-[3px_3px_0px_#D9FF00]'
-                  : 'bg-[#171512] border-[#FFF6E5]/25 text-[#FFF6E5]/80 hover:border-[#FFF6E5]'
-              }`}
-            >
-              {displayTitle(item)}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

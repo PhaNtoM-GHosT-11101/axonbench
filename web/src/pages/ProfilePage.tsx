@@ -98,11 +98,25 @@ export function ProfilePage({ games, onNavigate, onOpenAuth, refreshTick }: Prof
               <User className="w-6 h-6 text-[#0E0D0B] stroke-[2.5]" />
             </div>
             <div>
-              <h1 className="font-display font-extrabold text-2xl text-[#FFF6E5]">
-                {profile.user.display_name}
-              </h1>
-              <div className="text-xs text-[#D9FF00] font-mono-tabular font-bold">
-                {profile.user.username ? `@${profile.user.username}` : 'Guest Session'}
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display font-extrabold text-2xl text-[#FFF6E5]">
+                  {profile.user.display_name}
+                </h1>
+                {profile.user.age !== null && (
+                  <span className="px-2 py-0.5 rounded-lg bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] text-xs font-mono-tabular font-extrabold">
+                    Age {profile.user.age}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-3 text-xs text-[#D9FF00] font-mono-tabular font-bold mt-0.5">
+                <span>{profile.user.username ? `@${profile.user.username}` : 'Quick Player'}</span>
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="underline text-[#FF73E6] cursor-pointer"
+                >
+                  Edit Name / Age
+                </button>
               </div>
             </div>
           </div>

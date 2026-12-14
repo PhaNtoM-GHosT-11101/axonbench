@@ -18,6 +18,7 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
   const [cells, setCells] = useState<Map<number, number>>(new Map());
   const [nextExpected, setNextExpected] = useState(1);
   const [masked, setMasked] = useState(false);
+  const [mistakeCell, setMistakeCell] = useState<number | null>(null);
 
   const runStartRef = useRef<number>(0);
 
@@ -35,6 +36,7 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
     setCells(map);
     setNextExpected(1);
     setMasked(false);
+    setMistakeCell(null);
   };
 
   const startGame = async () => {
@@ -48,6 +50,7 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
   };
 
   const handleCellClick = (cellIdx: number) => {
+    if (mistakeCell !== null) return;
     const num = cells.get(cellIdx);
     if (!num) return;
 
@@ -70,18 +73,22 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
       }
     } else {
       soundEngine.error();
+      setMistakeCell(cellIdx);
+      setMasked(false);
       const nextStrikes = strikes + 1;
       setStrikes(nextStrikes);
-      if (nextStrikes >= 3) {
-        const durationMs = Math.max(1600, Math.round(performance.now() - runStartRef.current));
-        onComplete({
-          rawValue: count,
-          durationMs,
-          metadata: { max_numbers: count, strikes: nextStrikes },
-        });
-      } else {
-        window.setTimeout(() => spawnRound(count), 420);
-      }
+      window.setTimeout(() => {
+        if (nextStrikes >= 3) {
+          const durationMs = Math.max(1600, Math.round(performance.now() - runStartRef.current));
+          onComplete({
+            rawValue: count,
+            durationMs,
+            metadata: { max_numbers: count, strikes: nextStrikes },
+          });
+        } else {
+          spawnRound(count);
+        }
+      }, 650);
     }
   };
 
@@ -138,7 +145,11 @@ export function ChimpTestGame({ onBeginRun, onComplete }: Props) {
                   type="button"
                   onPointerDown={() => handleCellClick(idx)}
                   className={`aspect-square rounded-2xl border-[2.5px] border-[#0E0D0B] font-mono-tabular font-extrabold text-lg sm:text-xl flex items-center justify-center transition-all duration-150 cursor-pointer ${
-                    masked
+                    mistakeCell === idx
+                      ? 'bg-[#FF4D2E] text-[#FFF6E5] animate-shake shadow-[3px_3px_0px_#0E0D0B]'
+                      : mistakeCell !== null && num === nextExpected
+                      ? 'bg-[#D9FF00] text-[#0E0D0B] shadow-[3px_3px_0px_#0E0D0B]'
+                      : masked
                       ? 'bg-[#FFF6E5] text-[#FFF6E5] shadow-[3px_3px_0px_#D9FF00] hover:scale-95'
                       : 'bg-[#8F4FFF] text-[#FFF6E5] shadow-[3px_3px_0px_#D9FF00] hover:bg-[#D9FF00] hover:text-[#0E0D0B]'
                   }`}

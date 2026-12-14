@@ -13,7 +13,10 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
 use crate::challenge::{issue_challenge_token, verify_and_consume_challenge};
-use crate::db::{load_user_bests, load_user_neuro_profile, record_game_run, BestScoreRow, NewRunParams};
+use crate::db::{
+    load_game_age_stats, load_user_bests, load_user_game_history, load_user_neuro_profile,
+    record_game_run, BestScoreRow, GameAgeStat, NewRunParams, RecentRunRow,
+};
 use crate::error::AppError;
 use crate::routes::auth::ensure_actor;
 use crate::routes::resolve_optional_user;
@@ -100,10 +103,19 @@ pub async fn list_games(
     Ok(Json(items))
 }
 
+#[derive(Serialize)]
+pub struct GameTelemetryResponse {
+    #[serde(flatten)]
+    pub distribution: DistributionReport,
+    pub user_recent_runs: Vec<RecentRunRow>,
+    pub age_stats: Vec<GameAgeStat>,
+}
+
 pub async fn game_distribution(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Path(game_slug): Path<String>,
-) -> Result<Json<DistributionReport>, AppError> {
+) -> Result<Json<GameTelemetryResponse>, AppError> {
     let game_id = GameId::parse(&game_slug)
         .ok_or_else(|| AppError::not_found(format!("Unknown discipline '{game_slug}'")))?;
     let report = state
@@ -113,7 +125,27 @@ pub async fn game_distribution(
         .read()
         .map_err(|_| AppError::internal("Histogram read lock poisoned"))?
         .report();
-    Ok(Json(report))
+
+    let user = resolve_optional_user(&state, &headers).await?;
+    let uid = user.map(|u| u.id);
+    let db = state.db.clone();
+    let (user_recent_runs, age_stats) = tokio::task::spawn_blocking(move || {
+        db.with_reader(|conn| {
+            let hist = match uid.as_deref() {
+                Some(id) => load_user_game_history(conn, id, game_id, 8)?,
+                None => Vec::new(),
+            };
+            let ages = load_game_age_stats(conn, game_id)?;
+            Ok((hist, ages))
+        })
+    })
+    .await??;
+
+    Ok(Json(GameTelemetryResponse {
+        distribution: report,
+        user_recent_runs,
+        age_stats,
+    }))
 }
 
 pub async fn start_challenge(

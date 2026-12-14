@@ -1,16 +1,18 @@
 use std::sync::Arc;
 
 use axum::{extract::State, http::HeaderMap, Json};
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth::{generate_token, hash_password, hash_token, validate_username, verify_password};
 use crate::db::{
-    create_guest_user, create_session, find_user_by_username, merge_guest_into_user, UserRecord,
+    create_guest_user, create_quick_user, create_session, find_user_by_username,
+    merge_guest_into_user, update_user_identity, UserRecord,
 };
 use crate::error::AppError;
 use crate::routes::resolve_optional_user;
-use crate::state::AppState;
+use crate::state::{AppState, PulseEvent};
 
 #[derive(Serialize)]
 pub struct AuthResponse {
@@ -19,10 +21,38 @@ pub struct AuthResponse {
 }
 
 #[derive(Deserialize)]
+pub struct EnterPayload {
+    pub display_name: String,
+    pub age: i64,
+}
+
+#[derive(Deserialize)]
 pub struct RegisterPayload {
     pub username: String,
     pub password: String,
     pub display_name: Option<String>,
+    pub age: Option<i64>,
+}
+
+fn validate_age(age: i64) -> Result<i64, AppError> {
+    if !(5..=120).contains(&age) {
+        return Err(AppError::bad_request(
+            "invalid_age",
+            "Please enter a valid age between 5 and 120",
+        ));
+    }
+    Ok(age)
+}
+
+fn validate_display_name(raw: &str) -> Result<String, AppError> {
+    let trimmed = raw.trim();
+    if trimmed.chars().count() < 2 || trimmed.chars().count() > 32 {
+        return Err(AppError::bad_request(
+            "invalid_name",
+            "Name must be 2 to 32 characters long",
+        ));
+    }
+    Ok(trimmed.to_string())
 }
 
 #[derive(Deserialize)]
@@ -62,6 +92,56 @@ pub async fn guest_session(
     }))
 }
 
+pub async fn quick_enter(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(payload): Json<EnterPayload>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let display_name = validate_display_name(&payload.display_name)?;
+    let age = validate_age(payload.age)?;
+    let existing = resolve_optional_user(&state, &headers).await?;
+    let existing_token = crate::auth::extract_bearer_token(&headers);
+
+    let db = state.db.clone();
+    let (user, raw_token) = tokio::task::spawn_blocking(move || {
+        db.with_writer(|conn| {
+            if let Some(u) = existing {
+                let updated = update_user_identity(conn, &u.id, &display_name, age)?;
+                let tok = match existing_token {
+                    Some(t) => t,
+                    None => {
+                        let (raw, hash) = generate_token();
+                        create_session(conn, &updated.id, &hash)?;
+                        raw
+                    }
+                };
+                Ok((updated, tok))
+            } else {
+                let created = create_quick_user(conn, &display_name, age)?;
+                let (raw, hash) = generate_token();
+                create_session(conn, &created.id, &hash)?;
+                Ok((created, raw))
+            }
+        })
+    })
+    .await??;
+
+    state.emit_pulse(PulseEvent {
+        kind: "join".to_string(),
+        player: user.display_name.clone(),
+        game_id: "arena".to_string(),
+        game_name: "AxonBench".to_string(),
+        headline: format!("Entered Arena (Age {age})"),
+        badge: "PLAYER".to_string(),
+        timestamp_ms: Utc::now().timestamp_millis(),
+    });
+
+    Ok(Json(AuthResponse {
+        user,
+        token: raw_token,
+    }))
+}
+
 pub async fn register(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -74,6 +154,10 @@ pub async fn register(
             "Password must be between 6 and 128 characters",
         ));
     }
+    let validated_age = match payload.age {
+        Some(a) => Some(validate_age(a)?),
+        None => None,
+    };
     let display_name = payload
         .display_name
         .as_deref()
@@ -97,17 +181,19 @@ pub async fn register(
             }
 
             let now = chrono::Utc::now().timestamp_millis();
-            // Upgrade current guest seamlessly if they are a guest!
+            // Upgrade current guest/quick player seamlessly
             let user = if let Some(guest) = existing_guest.filter(|u| u.is_guest) {
+                let effective_age = validated_age.or(guest.age);
                 conn.execute(
-                    "UPDATE users SET username = ?1, display_name = ?2, password_hash = ?3, is_guest = 0, last_seen_at = ?4
-                     WHERE id = ?5",
-                    rusqlite::params![username, display_name, password_hash, now, guest.id],
+                    "UPDATE users SET username = ?1, display_name = ?2, age = ?3, password_hash = ?4, is_guest = 0, last_seen_at = ?5
+                     WHERE id = ?6",
+                    rusqlite::params![username, display_name, effective_age, password_hash, now, guest.id],
                 )?;
                 UserRecord {
                     id: guest.id,
                     username: Some(username),
                     display_name,
+                    age: effective_age,
                     avatar_hue: guest.avatar_hue,
                     is_guest: false,
                     created_at: guest.created_at,
@@ -116,14 +202,15 @@ pub async fn register(
                 let id = Uuid::new_v4().to_string();
                 let avatar_hue = (rand::random::<u16>() % 360) as i64;
                 conn.execute(
-                    "INSERT INTO users (id, username, display_name, password_hash, avatar_hue, is_guest, created_at, last_seen_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6)",
-                    rusqlite::params![id, username, display_name, password_hash, avatar_hue, now],
+                    "INSERT INTO users (id, username, display_name, age, password_hash, avatar_hue, is_guest, created_at, last_seen_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7, ?7)",
+                    rusqlite::params![id, username, display_name, validated_age, password_hash, avatar_hue, now],
                 )?;
                 UserRecord {
                     id,
                     username: Some(username),
                     display_name,
+                    age: validated_age,
                     avatar_hue,
                     is_guest: false,
                     created_at: now,

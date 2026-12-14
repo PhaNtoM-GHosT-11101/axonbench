@@ -18,6 +18,7 @@ pub struct UserRecord {
     pub id: String,
     pub username: Option<String>,
     pub display_name: String,
+    pub age: Option<i64>,
     pub avatar_hue: i64,
     pub is_guest: bool,
     pub created_at: i64,
@@ -60,6 +61,7 @@ pub struct DailyLeaderboardEntry {
     pub rank: usize,
     pub display_name: String,
     pub username: Option<String>,
+    pub age: Option<i64>,
     pub avatar_hue: i64,
     pub total_score: f64,
     pub rank_grade: String,
@@ -72,11 +74,98 @@ pub struct GlobalLeaderboardEntry {
     pub rank: usize,
     pub display_name: String,
     pub username: Option<String>,
+    pub age: Option<i64>,
     pub avatar_hue: i64,
     pub score: f64,
     pub raw_value: f64,
     pub tier: String,
     pub runs: i64,
+}
+
+pub const POLL_ID_MAIN: &str = "hardest_skill";
+
+pub const POLL_OPTIONS: &[(&str, &str)] = &[
+    ("reflex", "Reaction Speed & Aim"),
+    ("memory", "Visual, Chimp & Number Memory"),
+    ("verbal", "Verbal Deck & Fast Typing"),
+    ("perceptual", "Dot Swarm, Angle & Beat Tempo"),
+    ("sprint", "5-Test Brain Sprint Endurance"),
+];
+
+pub fn age_bracket(age: Option<i64>) -> &'static str {
+    match age {
+        Some(a) if a < 18 => "<18",
+        Some(18..=24) => "18-24",
+        Some(25..=34) => "25-34",
+        Some(35..=44) => "35-44",
+        Some(a) if a >= 45 => "45+",
+        _ => "Unknown",
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PollOptionStat {
+    pub id: String,
+    pub label: String,
+    pub votes: i64,
+    pub pct: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommunityPoll {
+    pub poll_id: String,
+    pub question: String,
+    pub total_votes: i64,
+    pub user_vote: Option<String>,
+    pub options: Vec<PollOptionStat>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgeBracketStat {
+    pub bracket: String,
+    pub players: i64,
+    pub total_runs: i64,
+    pub avg_score: f64,
+    pub avg_reaction_ms: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameAgeStat {
+    pub bracket: String,
+    pub runs: i64,
+    pub avg_raw_value: f64,
+    pub avg_score: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommunityRunFeedItem {
+    pub run_id: String,
+    pub player: String,
+    pub age: Option<i64>,
+    pub avatar_hue: i64,
+    pub game_id: GameId,
+    pub game_name: String,
+    pub raw_value: f64,
+    pub unit: String,
+    pub normalized_score: f64,
+    pub percentile: f64,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommunitySummary {
+    pub total_players: i64,
+    pub total_runs: i64,
+    pub total_daily_entries: i64,
+    pub avg_neuro_index: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommunitySnapshot {
+    pub summary: CommunitySummary,
+    pub poll: CommunityPoll,
+    pub age_brackets: Vec<AgeBracketStat>,
+    pub recent_runs: Vec<CommunityRunFeedItem>,
 }
 
 pub struct DbPool {
@@ -157,6 +246,7 @@ fn run_migrations(conn: &Connection) -> Result<(), rusqlite::Error> {
             id TEXT PRIMARY KEY,
             username TEXT UNIQUE COLLATE NOCASE,
             display_name TEXT NOT NULL,
+            age INTEGER,
             password_hash TEXT,
             avatar_hue INTEGER NOT NULL,
             is_guest INTEGER NOT NULL DEFAULT 1,
@@ -211,8 +301,35 @@ fn run_migrations(conn: &Connection) -> Result<(), rusqlite::Error> {
             UNIQUE(user_id, day_utc)
         );
         CREATE INDEX IF NOT EXISTS idx_daily_day_score ON daily_attempts(day_utc, total_score DESC);
+
+        CREATE TABLE IF NOT EXISTS poll_votes (
+            poll_id TEXT NOT NULL,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            option_id TEXT NOT NULL,
+            age_bracket TEXT NOT NULL,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (poll_id, user_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_poll_votes_poll ON poll_votes(poll_id, option_id);
         "#,
-    )
+    )?;
+
+    // Backfill age column on upgrades from pre-age databases
+    let mut has_age = false;
+    {
+        let mut stmt = conn.prepare("PRAGMA table_info(users)")?;
+        let cols = stmt.query_map([], |r| r.get::<_, String>(1))?;
+        for c in cols.flatten() {
+            if c == "age" {
+                has_age = true;
+                break;
+            }
+        }
+    }
+    if !has_age {
+        conn.execute("ALTER TABLE users ADD COLUMN age INTEGER", [])?;
+    }
+    Ok(())
 }
 
 pub fn load_all_run_values(conn: &Connection) -> Result<Vec<(GameId, f64)>, AppError> {
@@ -240,8 +357,8 @@ pub fn create_guest_user(conn: &mut Connection) -> Result<UserRecord, AppError> 
     let now = Utc::now().timestamp_millis();
 
     conn.execute(
-        "INSERT INTO users (id, username, display_name, password_hash, avatar_hue, is_guest, created_at, last_seen_at)
-         VALUES (?1, NULL, ?2, NULL, ?3, 1, ?4, ?4)",
+        "INSERT INTO users (id, username, display_name, age, password_hash, avatar_hue, is_guest, created_at, last_seen_at)
+         VALUES (?1, NULL, ?2, NULL, NULL, ?3, 1, ?4, ?4)",
         params![id, display_name, avatar_hue, now],
     )?;
 
@@ -249,10 +366,70 @@ pub fn create_guest_user(conn: &mut Connection) -> Result<UserRecord, AppError> 
         id,
         username: None,
         display_name,
+        age: None,
         avatar_hue,
         is_guest: true,
         created_at: now,
     })
+}
+
+pub fn create_quick_user(
+    conn: &mut Connection,
+    display_name: &str,
+    age: i64,
+) -> Result<UserRecord, AppError> {
+    let id = Uuid::new_v4().to_string();
+    let avatar_hue = (rand::random::<u16>() % 360) as i64;
+    let now = Utc::now().timestamp_millis();
+
+    conn.execute(
+        "INSERT INTO users (id, username, display_name, age, password_hash, avatar_hue, is_guest, created_at, last_seen_at)
+         VALUES (?1, NULL, ?2, ?3, NULL, ?4, 1, ?5, ?5)",
+        params![id, display_name, age, avatar_hue, now],
+    )?;
+
+    Ok(UserRecord {
+        id,
+        username: None,
+        display_name: display_name.to_string(),
+        age: Some(age),
+        avatar_hue,
+        is_guest: true,
+        created_at: now,
+    })
+}
+
+pub fn update_user_identity(
+    conn: &mut Connection,
+    user_id: &str,
+    display_name: &str,
+    age: i64,
+) -> Result<UserRecord, AppError> {
+    let now = Utc::now().timestamp_millis();
+    conn.execute(
+        "UPDATE users SET display_name = ?1, age = ?2, last_seen_at = ?3 WHERE id = ?4",
+        params![display_name, age, now, user_id],
+    )?;
+    conn.execute(
+        "UPDATE poll_votes SET age_bracket = ?1 WHERE user_id = ?2",
+        params![age_bracket(Some(age)), user_id],
+    )?;
+    conn.query_row(
+        "SELECT id, username, display_name, age, avatar_hue, is_guest, created_at FROM users WHERE id = ?1",
+        params![user_id],
+        |row| {
+            Ok(UserRecord {
+                id: row.get(0)?,
+                username: row.get(1)?,
+                display_name: row.get(2)?,
+                age: row.get(3)?,
+                avatar_hue: row.get(4)?,
+                is_guest: row.get::<_, i64>(5)? == 1,
+                created_at: row.get(6)?,
+            })
+        },
+    )
+    .map_err(AppError::from)
 }
 
 pub fn create_session(conn: &mut Connection, user_id: &str, token_hash: &str) -> Result<(), AppError> {
@@ -271,7 +448,7 @@ pub fn find_user_by_token_hash(
 ) -> Result<Option<UserRecord>, AppError> {
     let now = Utc::now().timestamp_millis();
     conn.query_row(
-        "SELECT u.id, u.username, u.display_name, u.avatar_hue, u.is_guest, u.created_at
+        "SELECT u.id, u.username, u.display_name, u.age, u.avatar_hue, u.is_guest, u.created_at
          FROM sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ?1 AND s.expires_at > ?2",
@@ -281,9 +458,10 @@ pub fn find_user_by_token_hash(
                 id: row.get(0)?,
                 username: row.get(1)?,
                 display_name: row.get(2)?,
-                avatar_hue: row.get(3)?,
-                is_guest: row.get::<_, i64>(4)? == 1,
-                created_at: row.get(5)?,
+                age: row.get(3)?,
+                avatar_hue: row.get(4)?,
+                is_guest: row.get::<_, i64>(5)? == 1,
+                created_at: row.get(6)?,
             })
         },
     )
@@ -296,7 +474,7 @@ pub fn find_user_by_username(
     username: &str,
 ) -> Result<Option<(UserRecord, Option<String>)>, AppError> {
     conn.query_row(
-        "SELECT id, username, display_name, avatar_hue, is_guest, created_at, password_hash
+        "SELECT id, username, display_name, age, avatar_hue, is_guest, created_at, password_hash
          FROM users WHERE username = ?1",
         params![username],
         |row| {
@@ -304,11 +482,12 @@ pub fn find_user_by_username(
                 id: row.get(0)?,
                 username: row.get(1)?,
                 display_name: row.get(2)?,
-                avatar_hue: row.get(3)?,
-                is_guest: row.get::<_, i64>(4)? == 1,
-                created_at: row.get(5)?,
+                age: row.get(3)?,
+                avatar_hue: row.get(4)?,
+                is_guest: row.get::<_, i64>(5)? == 1,
+                created_at: row.get(6)?,
             };
-            let pass_hash: Option<String> = row.get(6)?;
+            let pass_hash: Option<String> = row.get(7)?;
             Ok((user, pass_hash))
         },
     )
@@ -616,7 +795,7 @@ pub fn load_daily_leaderboard(
     limit: i64,
 ) -> Result<Vec<DailyLeaderboardEntry>, AppError> {
     let mut stmt = conn.prepare(
-        "SELECT u.display_name, u.username, u.avatar_hue, d.total_score, d.rank_grade, d.emoji_grid, d.duration_ms
+        "SELECT u.display_name, u.username, u.age, u.avatar_hue, d.total_score, d.rank_grade, d.emoji_grid, d.duration_ms
          FROM daily_attempts d
          JOIN users u ON u.id = d.user_id
          WHERE d.day_utc = ?1
@@ -627,21 +806,23 @@ pub fn load_daily_leaderboard(
         Ok((
             r.get::<_, String>(0)?,
             r.get::<_, Option<String>>(1)?,
-            r.get::<_, i64>(2)?,
-            r.get::<_, f64>(3)?,
-            r.get::<_, String>(4)?,
+            r.get::<_, Option<i64>>(2)?,
+            r.get::<_, i64>(3)?,
+            r.get::<_, f64>(4)?,
             r.get::<_, String>(5)?,
-            r.get::<_, i64>(6)?,
+            r.get::<_, String>(6)?,
+            r.get::<_, i64>(7)?,
         ))
     })?;
     let mut out = Vec::new();
     for (idx, row) in rows.enumerate() {
-        let (display_name, username, avatar_hue, total_score, rank_grade, emoji_grid, duration_ms) =
+        let (display_name, username, age, avatar_hue, total_score, rank_grade, emoji_grid, duration_ms) =
             row?;
         out.push(DailyLeaderboardEntry {
             rank: idx + 1,
             display_name,
             username,
+            age,
             avatar_hue,
             total_score,
             rank_grade,
@@ -664,7 +845,7 @@ pub fn load_game_leaderboard(
         "ASC"
     };
     let sql = format!(
-        "SELECT u.display_name, u.username, u.avatar_hue, b.best_normalized_score, b.best_raw_value, b.run_count
+        "SELECT u.display_name, u.username, u.age, u.avatar_hue, b.best_normalized_score, b.best_raw_value, b.run_count
          FROM user_best_scores b
          JOIN users u ON u.id = b.user_id
          WHERE b.game_id = ?1
@@ -676,20 +857,22 @@ pub fn load_game_leaderboard(
         Ok((
             r.get::<_, String>(0)?,
             r.get::<_, Option<String>>(1)?,
-            r.get::<_, i64>(2)?,
-            r.get::<_, f64>(3)?,
+            r.get::<_, Option<i64>>(2)?,
+            r.get::<_, i64>(3)?,
             r.get::<_, f64>(4)?,
-            r.get::<_, i64>(5)?,
+            r.get::<_, f64>(5)?,
+            r.get::<_, i64>(6)?,
         ))
     })?;
     let mut out = Vec::new();
     for (idx, row) in rows.enumerate() {
-        let (display_name, username, avatar_hue, score, raw_value, runs) = row?;
+        let (display_name, username, age, avatar_hue, score, raw_value, runs) = row?;
         let tier = axonbench_core::scoring::rank_grade(score).to_string();
         out.push(GlobalLeaderboardEntry {
             rank: idx + 1,
             display_name,
             username,
+            age,
             avatar_hue,
             score,
             raw_value,
@@ -705,7 +888,7 @@ pub fn load_overall_leaderboard(
     limit: usize,
 ) -> Result<Vec<GlobalLeaderboardEntry>, AppError> {
     let mut stmt = conn.prepare(
-        "SELECT u.id, u.display_name, u.username, u.avatar_hue, b.game_id, b.best_normalized_score, b.run_count
+        "SELECT u.id, u.display_name, u.username, u.age, u.avatar_hue, b.game_id, b.best_normalized_score, b.run_count
          FROM user_best_scores b
          JOIN users u ON u.id = b.user_id",
     )?;
@@ -714,27 +897,30 @@ pub fn load_overall_leaderboard(
             r.get::<_, String>(0)?,
             r.get::<_, String>(1)?,
             r.get::<_, Option<String>>(2)?,
-            r.get::<_, i64>(3)?,
-            r.get::<_, String>(4)?,
-            r.get::<_, f64>(5)?,
-            r.get::<_, i64>(6)?,
+            r.get::<_, Option<i64>>(3)?,
+            r.get::<_, i64>(4)?,
+            r.get::<_, String>(5)?,
+            r.get::<_, f64>(6)?,
+            r.get::<_, i64>(7)?,
         ))
     })?;
 
     struct Acc {
         display_name: String,
         username: Option<String>,
+        age: Option<i64>,
         avatar_hue: i64,
         scores: HashMap<GameId, f64>,
         total_runs: i64,
     }
     let mut users_acc: HashMap<String, Acc> = HashMap::new();
     for row in rows {
-        let (uid, display_name, username, avatar_hue, slug, norm, runs) = row?;
+        let (uid, display_name, username, age, avatar_hue, slug, norm, runs) = row?;
         if let Some(gid) = GameId::parse(&slug) {
             let entry = users_acc.entry(uid).or_insert_with(|| Acc {
                 display_name,
                 username,
+                age,
                 avatar_hue,
                 scores: HashMap::new(),
                 total_runs: 0,
@@ -748,6 +934,7 @@ pub fn load_overall_leaderboard(
         neuro_index: u32,
         display_name: String,
         username: Option<String>,
+        age: Option<i64>,
         avatar_hue: i64,
         tier: String,
         runs: i64,
@@ -762,6 +949,7 @@ pub fn load_overall_leaderboard(
                 neuro_index: prof.neuro_index,
                 display_name: acc.display_name,
                 username: acc.username,
+                age: acc.age,
                 avatar_hue: acc.avatar_hue,
                 tier: prof.tier,
                 runs: acc.total_runs,
@@ -780,6 +968,7 @@ pub fn load_overall_leaderboard(
             rank: i + 1,
             display_name: row.display_name,
             username: row.username,
+            age: row.age,
             avatar_hue: row.avatar_hue,
             score: row.neuro_index as f64,
             raw_value: row.completed as f64,
@@ -798,6 +987,20 @@ pub fn merge_guest_into_user(
         return Ok(());
     }
     let tx = conn.transaction()?;
+
+    tx.execute(
+        "UPDATE users SET age = COALESCE(age, (SELECT age FROM users WHERE id = ?2)) WHERE id = ?1",
+        params![target_user_id, guest_user_id],
+    )?;
+
+    tx.execute(
+        "UPDATE OR IGNORE poll_votes SET user_id = ?1 WHERE user_id = ?2",
+        params![target_user_id, guest_user_id],
+    )?;
+    tx.execute(
+        "DELETE FROM poll_votes WHERE user_id = ?1",
+        params![guest_user_id],
+    )?;
 
     tx.execute(
         "UPDATE game_runs SET user_id = ?1 WHERE user_id = ?2",
@@ -859,4 +1062,306 @@ pub fn merge_guest_into_user(
     tx.execute("DELETE FROM users WHERE id = ?1 AND is_guest = 1", params![guest_user_id])?;
     tx.commit()?;
     Ok(())
+}
+
+pub fn cast_poll_vote(
+    conn: &mut Connection,
+    user_id: &str,
+    poll_id: &str,
+    option_id: &str,
+    bracket: &str,
+) -> Result<(), AppError> {
+    let now = Utc::now().timestamp_millis();
+    conn.execute(
+        "INSERT INTO poll_votes (poll_id, user_id, option_id, age_bracket, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(poll_id, user_id) DO UPDATE SET
+           option_id = excluded.option_id,
+           age_bracket = excluded.age_bracket,
+           updated_at = excluded.updated_at",
+        params![poll_id, user_id, option_id, bracket, now],
+    )?;
+    Ok(())
+}
+
+pub fn load_user_game_history(
+    conn: &Connection,
+    user_id: &str,
+    game_id: GameId,
+    limit: i64,
+) -> Result<Vec<RecentRunRow>, AppError> {
+    let mut stmt = conn.prepare(
+        "SELECT id, game_id, mode, raw_value, normalized_score, percentile, created_at
+         FROM game_runs WHERE user_id = ?1 AND game_id = ?2 ORDER BY created_at DESC LIMIT ?3",
+    )?;
+    let rows = stmt.query_map(params![user_id, game_id.as_str(), limit], |r| {
+        Ok(RecentRunRow {
+            id: r.get(0)?,
+            game_id,
+            mode: r.get(2)?,
+            raw_value: r.get(3)?,
+            normalized_score: r.get(4)?,
+            percentile: r.get(5)?,
+            created_at: r.get(6)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn load_game_age_stats(conn: &Connection, game_id: GameId) -> Result<Vec<GameAgeStat>, AppError> {
+    let mut stmt = conn.prepare(
+        "SELECT u.age, r.raw_value, r.normalized_score
+         FROM game_runs r
+         JOIN users u ON u.id = r.user_id
+         WHERE r.game_id = ?1 AND u.age IS NOT NULL",
+    )?;
+    let mut buckets: HashMap<&'static str, (i64, f64, f64)> = HashMap::new();
+    let rows = stmt.query_map(params![game_id.as_str()], |r| {
+        Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, f64>(1)?, r.get::<_, f64>(2)?))
+    })?;
+    for row in rows {
+        let (age, raw, norm) = row?;
+        let br = age_bracket(age);
+        buckets
+            .entry(br)
+            .and_modify(|e| {
+                e.0 += 1;
+                e.1 += raw;
+                e.2 += norm;
+            })
+            .or_insert((1, raw, norm));
+    }
+
+    let order = ["<18", "18-24", "25-34", "35-44", "45+"];
+    Ok(order
+        .iter()
+        .filter_map(|&br| {
+            buckets.get(br).map(|&(runs, raw_sum, norm_sum)| GameAgeStat {
+                bracket: br.to_string(),
+                runs,
+                avg_raw_value: ((raw_sum / runs as f64) * 10.0).round() / 10.0,
+                avg_score: ((norm_sum / runs as f64) * 10.0).round() / 10.0,
+            })
+        })
+        .collect())
+}
+
+pub fn load_community_snapshot(
+    conn: &Connection,
+    user_id: Option<&str>,
+) -> Result<CommunitySnapshot, AppError> {
+    let total_players: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM users WHERE is_guest = 0 OR age IS NOT NULL OR EXISTS (SELECT 1 FROM game_runs g WHERE g.user_id = users.id)",
+        [],
+        |r| r.get(0),
+    )?;
+    let total_runs: i64 = conn.query_row("SELECT COUNT(*) FROM game_runs", [], |r| r.get(0))?;
+    let total_daily_entries: i64 =
+        conn.query_row("SELECT COUNT(*) FROM daily_attempts", [], |r| r.get(0))?;
+
+    let leaderboard = load_overall_leaderboard(conn, 100)?;
+    let avg_neuro_index = if leaderboard.is_empty() {
+        0.0
+    } else {
+        let sum: f64 = leaderboard.iter().map(|e| e.score).sum();
+        (sum / leaderboard.len() as f64).round()
+    };
+
+    // Poll breakdown
+    let mut vote_counts: HashMap<String, i64> = HashMap::new();
+    let mut stmt = conn.prepare(
+        "SELECT option_id, COUNT(*) FROM poll_votes WHERE poll_id = ?1 GROUP BY option_id",
+    )?;
+    let vrows = stmt.query_map(params![POLL_ID_MAIN], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+    })?;
+    let mut total_votes = 0_i64;
+    for r in vrows {
+        let (opt, cnt) = r?;
+        total_votes += cnt;
+        vote_counts.insert(opt, cnt);
+    }
+    drop(stmt);
+
+    let user_vote: Option<String> = match user_id {
+        Some(uid) => conn
+            .query_row(
+                "SELECT option_id FROM poll_votes WHERE poll_id = ?1 AND user_id = ?2",
+                params![POLL_ID_MAIN, uid],
+                |r| r.get(0),
+            )
+            .optional()?,
+        None => None,
+    };
+
+    let options = POLL_OPTIONS
+        .iter()
+        .map(|&(id, label)| {
+            let votes = *vote_counts.get(id).unwrap_or(&0);
+            let pct = if total_votes > 0 {
+                ((votes as f64 / total_votes as f64) * 1000.0).round() / 10.0
+            } else {
+                0.0
+            };
+            PollOptionStat {
+                id: id.to_string(),
+                label: label.to_string(),
+                votes,
+                pct,
+            }
+        })
+        .collect();
+
+    let poll = CommunityPoll {
+        poll_id: POLL_ID_MAIN.to_string(),
+        question: "Which benchmark pushes your brain the hardest?".to_string(),
+        total_votes,
+        user_vote,
+        options,
+    };
+
+    // Age bracket population breakdown
+    struct BrAcc {
+        players: i64,
+        runs: i64,
+        score_sum: f64,
+        rx_sum: f64,
+        rx_cnt: i64,
+    }
+    let mut br_map: HashMap<&'static str, BrAcc> = HashMap::new();
+    let mut p_stmt = conn.prepare("SELECT age FROM users WHERE age IS NOT NULL")?;
+    let ages = p_stmt.query_map([], |r| r.get::<_, i64>(0))?;
+    for a in ages.flatten() {
+        let br = age_bracket(Some(a));
+        br_map
+            .entry(br)
+            .and_modify(|e| e.players += 1)
+            .or_insert(BrAcc {
+                players: 1,
+                runs: 0,
+                score_sum: 0.0,
+                rx_sum: 0.0,
+                rx_cnt: 0,
+            });
+    }
+    drop(p_stmt);
+
+    let mut r_stmt = conn.prepare(
+        "SELECT u.age, r.game_id, r.raw_value, r.normalized_score
+         FROM game_runs r
+         JOIN users u ON u.id = r.user_id
+         WHERE u.age IS NOT NULL",
+    )?;
+    let r_rows = r_stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, f64>(2)?,
+            r.get::<_, f64>(3)?,
+        ))
+    })?;
+    for row in r_rows {
+        let (age, slug, raw, norm) = row?;
+        let br = age_bracket(Some(age));
+        let entry = br_map.entry(br).or_insert(BrAcc {
+            players: 0,
+            runs: 0,
+            score_sum: 0.0,
+            rx_sum: 0.0,
+            rx_cnt: 0,
+        });
+        entry.runs += 1;
+        entry.score_sum += norm;
+        if slug == "reaction_time" {
+            entry.rx_sum += raw;
+            entry.rx_cnt += 1;
+        }
+    }
+    drop(r_stmt);
+
+    let age_brackets = ["<18", "18-24", "25-34", "35-44", "45+"]
+        .iter()
+        .map(|&br| {
+            if let Some(acc) = br_map.get(br) {
+                AgeBracketStat {
+                    bracket: br.to_string(),
+                    players: acc.players,
+                    total_runs: acc.runs,
+                    avg_score: if acc.runs > 0 {
+                        ((acc.score_sum / acc.runs as f64) * 10.0).round() / 10.0
+                    } else {
+                        0.0
+                    },
+                    avg_reaction_ms: if acc.rx_cnt > 0 {
+                        Some((acc.rx_sum / acc.rx_cnt as f64).round())
+                    } else {
+                        None
+                    },
+                }
+            } else {
+                AgeBracketStat {
+                    bracket: br.to_string(),
+                    players: 0,
+                    total_runs: 0,
+                    avg_score: 0.0,
+                    avg_reaction_ms: None,
+                }
+            }
+        })
+        .collect();
+
+    // Latest runs feed across community
+    let mut feed_stmt = conn.prepare(
+        "SELECT r.id, u.display_name, u.age, u.avatar_hue, r.game_id, r.raw_value, r.normalized_score, r.percentile, r.created_at
+         FROM game_runs r
+         JOIN users u ON u.id = r.user_id
+         ORDER BY r.created_at DESC
+         LIMIT 12",
+    )?;
+    let feed_rows = feed_stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, Option<i64>>(2)?,
+            r.get::<_, i64>(3)?,
+            r.get::<_, String>(4)?,
+            r.get::<_, f64>(5)?,
+            r.get::<_, f64>(6)?,
+            r.get::<_, f64>(7)?,
+            r.get::<_, i64>(8)?,
+        ))
+    })?;
+    let mut recent_runs = Vec::new();
+    for item in feed_rows {
+        let (run_id, player, age, avatar_hue, slug, raw_value, normalized_score, percentile, created_at) =
+            item?;
+        if let Some(game_id) = GameId::parse(&slug) {
+            let spec = game_id.spec();
+            recent_runs.push(CommunityRunFeedItem {
+                run_id,
+                player,
+                age,
+                avatar_hue,
+                game_id,
+                game_name: spec.short_name.to_string(),
+                raw_value,
+                unit: spec.unit.to_string(),
+                normalized_score,
+                percentile,
+                created_at,
+            });
+        }
+    }
+
+    Ok(CommunitySnapshot {
+        summary: CommunitySummary {
+            total_players,
+            total_runs,
+            total_daily_entries,
+            avg_neuro_index,
+        },
+        poll,
+        age_brackets,
+        recent_runs,
+    })
 }

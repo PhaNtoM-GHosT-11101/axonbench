@@ -233,8 +233,14 @@ export function TypingSpeedGame({ onBeginRun, onComplete }: Props) {
 
       <div
         onClick={() => hiddenInputRef.current?.focus()}
-        className="relative rounded-3xl arena-stage p-7 sm:p-11 min-h-[380px] flex flex-col justify-center cursor-text"
+        className="relative rounded-3xl arena-stage p-7 sm:p-11 min-h-[430px] flex flex-col justify-center cursor-text overflow-hidden"
       >
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-1.5 bg-[#0E0D0B]">
+          <div
+            className="h-full bg-[#D9FF00] transition-all duration-100"
+            style={{ width: `${Math.round((typed.length / Math.max(passage.length, 1)) * 100)}%` }}
+          />
+        </div>
         <input
           ref={hiddenInputRef}
           type="text"

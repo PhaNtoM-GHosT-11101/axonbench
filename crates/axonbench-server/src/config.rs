@@ -28,7 +28,7 @@ impl AppConfig {
         let cors_origin = env::var("CORS_ORIGIN").unwrap_or_else(|_| "*".to_string());
         let seed_demo = env::var("SEED_DEMO")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-            .unwrap_or(false);
+            .unwrap_or(true);
 
         Self {
             host,

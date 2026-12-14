@@ -22,6 +22,7 @@ use crate::error::AppError;
 use crate::state::AppState;
 
 pub mod auth;
+pub mod community;
 pub mod daily;
 pub mod games;
 pub mod health;
@@ -42,9 +43,12 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/health", get(health::health_check))
         .route("/metrics", get(health::metrics))
         .route("/auth/guest", post(auth::guest_session))
+        .route("/auth/enter", post(auth::quick_enter))
         .route("/auth/register", post(auth::register))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
+        .route("/community", get(community::get_community))
+        .route("/community/poll", post(community::vote_poll))
         .route("/games", get(games::list_games))
         .route("/stats/{game_id}", get(games::game_distribution))
         .route("/challenges/start", post(games::start_challenge))

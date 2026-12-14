@@ -10,11 +10,11 @@ AxonBench unifies raw cognitive & motor hardware benchmarks (inspired by *Human 
 
 Traditional cognitive test sites feel clinical and static; modern daily puzzles feel fun and viral, yet lack scientific depth and persistent performance telemetry. **AxonBench** fuses both worlds into a cohesive human calibration loop:
 
-1. **Daily Calibration Gauntlet (`/daily`)**: Every UTC day (`YYYY-MM-DD`) generates a deterministic 5-round perceptual gauntlet (*Dot Count, Ball Track, Angle Match, Beat Tempo, Line Split*). Every player worldwide receives the exact same challenge geometry, with animated ground-truth reveals, authoritative server grading (`0–100` precision index, `S+ / S / A / B / C / D` rank), daily streaks, and spoiler-free emoji scorecard sharing.
+1. **Daily Calibration Gauntlet (`/daily`)**: Every UTC day (`YYYY-MM-DD`) generates a deterministic 5-round perceptual gauntlet (*Dot Swarm, Ball Track, Angle Match, Beat Tempo, Line Split*). Every player worldwide receives the exact same challenge geometry, with animated ground-truth reveals, authoritative server grading (`0–100` precision index, `S+ / S / A / B / C / D` rank), daily streaks, and spoiler-free emoji scorecard sharing.
 2. **3-Minute Cognitive Brain Sprint (`/combine`)**: Chain 5 core Human Benchmark disciplines (*Reaction Time → Aim Trainer → Chimp Test → Number Memory → Typing Speed*) into one seamless gauntlet producing a unified Cognitive Tier & Radar Report.
-3. **13-Discipline Freeplay Arcade (`/` & `/play/:slug`)**: Launch any reflex, memory, motor, typing, or sensory test directly—graded against population distribution bell curves computed in microseconds.
-3. **Unified Neuro-Index (0–1000) & 5-Axis Cognitive Radar**: Combines personal bests across five pillars (*Reflex, Precision, Memory, Perception, Flow*) into an evolving radar profile and progression tier (*Initiate → Operative → Tactician → Prodigy → Savant → Apex*).
-4. **Zero-Friction Guest Play + Seamless Account Claim**: First-time visitors play immediately with persistent guest tokens, then claim a permanent username handle (Argon2id secured) at any time without losing a single historical run or daily streak.
+3. **Distraction-Free Focus Arena (`/play/:slug`)**: Launch any of the 13 cognitive or perceptual tests inside a focused fullscreen studio workspace free from bottom pill walls or footer noise, backed by instant previous-run history and age-group medians.
+4. **Name & Age Participation + Live Community Poll**: Visitors enter directly with their **Name & Age** (or register a password-protected handle via Argon2id), unlock live **Community Poll** voting, track benchmarks by **Age Bracket** (`<18`, `18-24`, `25-34`, `35-44`, `45+`), and see real-time pool statistics update across WebSockets (`SEED_DEMO=1` initializes baseline community telemetry on an empty DB).
+5. **Unified Neuro-Index (0–1000) & 5-Axis Cognitive Radar**: Combines personal bests across five pillars (*Reflex, Precision, Memory, Perception, Flow*) into an evolving radar profile and progression tier (*Initiate → Operative → Tactician → Prodigy → Savant → Apex*).
 
 ---
 

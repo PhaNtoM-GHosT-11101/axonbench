@@ -2,14 +2,16 @@ import { useEffect } from 'react';
 import { ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
 import { displayTitle } from '../games/registry';
 import { launchConfetti } from '../lib/fx';
-import { rankColor } from '../lib/scoring';
-import type { GameCatalogItem, SubmitRunResponse } from '../types/api';
+import { formatRawMetric, rankColor } from '../lib/scoring';
+import type { GameAgeStat, GameCatalogItem, RecentRunRow, SubmitRunResponse } from '../types/api';
 import { AnimatedNumber } from './AnimatedNumber';
 import { BellCurveChart } from './BellCurveChart';
 
 interface ResultModalProps {
   game: GameCatalogItem;
   result: SubmitRunResponse;
+  recentRuns?: RecentRunRow[];
+  ageStat?: GameAgeStat;
   onRetry: () => void;
   onNextGame?: () => void;
   nextGameLabel?: string;
@@ -18,6 +20,8 @@ interface ResultModalProps {
 export function ResultModal({
   game,
   result,
+  recentRuns = [],
+  ageStat,
   onRetry,
   onNextGame,
   nextGameLabel,
@@ -32,7 +36,7 @@ export function ResultModal({
   }, [result.run_id, result.is_personal_best, result.normalized_score]);
 
   return (
-    <div className="rounded-3xl border-[3px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-6 sm:p-8 shadow-[8px_8px_0px_#D9FF00] animate-pop-in space-y-6">
+    <div className="rounded-3xl border-[3px] border-[#0E0D0B] bg-[#FFF6E5] text-[#0E0D0B] p-6 sm:p-8 shadow-[8px_8px_0px_#D9FF00] animate-pop-in space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
@@ -51,6 +55,14 @@ export function ResultModal({
               <span className="text-xl font-bold text-[#0E0D0B]/60">{game.unit}</span>
             </span>
           </div>
+          {ageStat && (
+            <div className="text-xs font-mono-tabular font-bold text-[#0E0D0B]/70 mt-1">
+              Your Age Group ({ageStat.bracket}) Avg:{' '}
+              <span className="text-[#2E5BFF]">
+                {formatRawMetric(ageStat.avg_raw_value, game.unit)}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -69,6 +81,22 @@ export function ResultModal({
           </div>
         </div>
       </div>
+
+      {recentRuns.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 font-mono-tabular text-[11px]">
+          <span className="font-extrabold uppercase text-[#0E0D0B]/65 mr-1">History:</span>
+          {recentRuns.slice(0, 5).map((r, idx) => (
+            <span
+              key={r.id}
+              className={`px-2.5 py-1 rounded-lg border-2 border-[#0E0D0B] font-bold ${
+                idx === 0 ? 'bg-[#D9FF00] text-[#0E0D0B]' : 'bg-white text-[#0E0D0B]/80'
+              }`}
+            >
+              {formatRawMetric(r.raw_value, game.unit)}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="rounded-2xl bg-[#0E0D0B] text-[#FFF6E5] border-2 border-[#0E0D0B] p-4">
         <div className="flex items-center justify-between text-xs font-mono-tabular text-zinc-400 mb-2">

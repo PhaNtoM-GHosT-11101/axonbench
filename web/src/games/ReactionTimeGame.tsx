@@ -33,6 +33,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
   const [trials, setTrials] = useState<number[]>([]);
   const [lastMs, setLastMs] = useState<number | null>(null);
   const [falseStarts, setFalseStarts] = useState(0);
+  const [autoAdvance, setAutoAdvance] = useState(false);
   const [ripple, setRipple] = useState<{ x: number; y: number; key: number } | null>(null);
 
   const timersRef = useRef<number[]>([]);
@@ -155,10 +156,17 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
           });
         } else {
           setPhase('split');
+          if (autoAdvance) {
+            timersRef.current.push(
+              window.setTimeout(() => {
+                launchTrial();
+              }, 850)
+            );
+          }
         }
       }
     },
-    [phase, trials, falseStarts, mode, launchTrial, onComplete]
+    [phase, trials, falseStarts, mode, autoAdvance, launchTrial, onComplete]
   );
 
   useEffect(() => {
@@ -213,7 +221,7 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
         ref={stageRef}
         type="button"
         onPointerDown={(e) => handleAction(e)}
-        className={`relative w-full h-[410px] rounded-3xl overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-6 select-none cursor-pointer ${
+        className={`relative w-full h-[460px] rounded-3xl overflow-hidden transition-all duration-75 flex flex-col items-center justify-center p-6 select-none cursor-pointer ${
           phase === 'go' && mode !== 'audio'
             ? 'bg-[#3DFFAE] border-[3px] border-[#0E0D0B] shadow-[8px_8px_0px_#D9FF00]'
             : phase === 'go' && mode === 'audio'
@@ -296,6 +304,17 @@ export function ReactionTimeGame({ onBeginRun, onComplete }: Props) {
                   {label}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setAutoAdvance((v) => !v)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-mono-tabular font-extrabold border-2 cursor-pointer transition ${
+                  autoAdvance
+                    ? 'bg-[#3DFFAE] text-[#0E0D0B] border-[#0E0D0B]'
+                    : 'bg-[#221E18] border-[#FFF6E5]/15 text-[#FFF6E5]/65'
+                }`}
+              >
+                Auto Next: {autoAdvance ? 'ON' : 'OFF'}
+              </button>
             </div>
 
             <button

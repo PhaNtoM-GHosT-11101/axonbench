@@ -32,13 +32,23 @@ Prometheus-compatible metrics exposition (`axonbench_uptime_seconds`, `axonbench
 ### `POST /api/auth/guest`
 Provisions (or validates existing) guest session token.
 
+### `POST /api/auth/enter`
+Quick Name & Age player onboarding or identity update (preserves current session runs and votes, or issues a new session token).
+```json
+{
+  "display_name": "Aditya",
+  "age": 22
+}
+```
+
 ### `POST /api/auth/register`
-Upgrades current guest session (preserving all scores & streaks) or creates a new account.
+Upgrades current guest/quick session (preserving all scores, age, poll votes & streaks) or creates a new account.
 ```json
 {
   "username": "neural_ace",
   "password": "your-strong-password",
-  "display_name": "Neural Ace"
+  "display_name": "Neural Ace",
+  "age": 22
 }
 ```
 
@@ -62,7 +72,18 @@ Returns the current `UserRecord` or `null`.
 Lists all 13 disciplines with specs, global live run counts, and the authenticated user's personal bests.
 
 ### `GET /api/stats/{game_id}`
-Returns the 60-bin population histogram (`bins`, `mean`, `median`, `real_runs`) for a discipline.
+Returns the 60-bin population histogram (`bins`, `mean`, `median`, `real_runs`), plus `user_recent_runs` (if authenticated) and `age_stats` breakdown by age bracket.
+
+### `GET /api/community`
+Returns live community summary counts (`total_players`, `total_runs`, `total_daily_entries`, `avg_neuro_index`), current community poll results (`user_vote` + option percentages), `age_brackets` comparison statistics, and `recent_runs` activity feed.
+
+### `POST /api/community/poll`
+Records or updates the player's vote in the active community poll (`option_id`) tagged with their age bracket and broadcasts a WebSocket pulse update.
+```json
+{
+  "option_id": "memory"
+}
+```
 
 ### `POST /api/challenges/start`
 Requests an HMAC-signed single-use challenge token before starting a ranked run.
