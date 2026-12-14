@@ -1,0 +1,162 @@
+import type {
+  DailyFetchResponse,
+  DailyLeaderboardEntry,
+  DailySubmitResponse,
+  DistributionReport,
+  GameCatalogItem,
+  GameId,
+  GlobalLeaderboardEntry,
+  ProfileResponse,
+  StartChallengeResponse,
+  SubmitRunResponse,
+  UserRecord,
+} from '../types/api';
+
+const TOKEN_KEY = 'axonbench_auth_token';
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage failure
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getStoredToken();
+  const headers = new Headers(init.headers);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(path, { ...init, headers });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    const msg = data?.error?.message ?? `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+export async function ensureGuestSession(): Promise<{ user: UserRecord; token: string }> {
+  const res = await request<{ user: UserRecord; token: string }>('/api/auth/guest', {
+    method: 'POST',
+  });
+  setStoredToken(res.token);
+  return res;
+}
+
+export async function registerAccount(
+  username: string,
+  password: string,
+  displayName?: string
+): Promise<{ user: UserRecord; token: string }> {
+  const res = await request<{ user: UserRecord; token: string }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ username, password, display_name: displayName || undefined }),
+  });
+  setStoredToken(res.token);
+  return res;
+}
+
+export async function loginAccount(
+  username: string,
+  password: string
+): Promise<{ user: UserRecord; token: string }> {
+  const res = await request<{ user: UserRecord; token: string }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+  setStoredToken(res.token);
+  return res;
+}
+
+export async function fetchGames(): Promise<GameCatalogItem[]> {
+  return request<GameCatalogItem[]>('/api/games');
+}
+
+export async function fetchDistribution(gameId: GameId): Promise<DistributionReport> {
+  return request<DistributionReport>(`/api/stats/${gameId}`);
+}
+
+export async function startChallenge(
+  gameId: GameId,
+  mode: 'ranked' | 'practice' = 'ranked'
+): Promise<StartChallengeResponse> {
+  return request<StartChallengeResponse>('/api/challenges/start', {
+    method: 'POST',
+    body: JSON.stringify({ game_id: gameId, mode }),
+  });
+}
+
+export async function submitRun(payload: {
+  challenge_token: string;
+  game_id: GameId;
+  mode?: 'ranked' | 'practice';
+  raw_value: number;
+  duration_ms: number;
+  metadata?: Record<string, unknown>;
+}): Promise<SubmitRunResponse> {
+  const res = await request<SubmitRunResponse>('/api/runs', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (res.guest_token) {
+    setStoredToken(res.guest_token);
+  }
+  return res;
+}
+
+export async function fetchDaily(day?: string): Promise<DailyFetchResponse> {
+  const qs = day ? `?day=${encodeURIComponent(day)}` : '';
+  return request<DailyFetchResponse>(`/api/daily${qs}`);
+}
+
+export async function submitDaily(payload: {
+  day_utc: string;
+  count_guess: number;
+  track_guess_y: number;
+  angle_guess_deg: number;
+  tempo_tap_intervals_ms: number[];
+  split_guess_pct: number;
+  duration_ms: number;
+}): Promise<DailySubmitResponse> {
+  const res = await request<DailySubmitResponse>('/api/daily/submit', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (res.guest_token) {
+    setStoredToken(res.guest_token);
+  }
+  return res;
+}
+
+export async function fetchDailyLeaderboard(day?: string): Promise<DailyLeaderboardEntry[]> {
+  const qs = day ? `?day=${encodeURIComponent(day)}` : '';
+  return request<DailyLeaderboardEntry[]>(`/api/daily/leaderboard${qs}`);
+}
+
+export async function fetchLeaderboard(game: string = 'overall'): Promise<GlobalLeaderboardEntry[]> {
+  return request<GlobalLeaderboardEntry[]>(`/api/leaderboard?game=${encodeURIComponent(game)}`);
+}
+
+export async function fetchProfile(username?: string): Promise<ProfileResponse> {
+  const qs = username ? `?username=${encodeURIComponent(username)}` : '';
+  return request<ProfileResponse>(`/api/profile${qs}`);
+}

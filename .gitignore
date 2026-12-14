@@ -1,0 +1,22 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Node / Frontend
+/web/node_modules/
+/web/dist/
+*.tsbuildinfo
+.vite/
+
+# Database & Local Env
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+.env
+.env.local
+
+# OS & Logs
+.DS_Store
+*.log
+/tmp/

@@ -1,0 +1,220 @@
+use axum::{
+    body::Body,
+    http::{Method, Request, StatusCode},
+};
+use http_body_util::BodyExt;
+use serde_json::{json, Value};
+use tower::ServiceExt;
+
+use axonbench_core::daily::generate_daily;
+use axonbench_server::config::AppConfig;
+use axonbench_server::routes::build_router;
+use axonbench_server::state::AppState;
+
+fn test_app() -> (axum::Router, String) {
+    let secret = "integration-test-secret-key".to_string();
+    let cfg = AppConfig {
+        host: "127.0.0.1".to_string(),
+        port: 0,
+        database_path: ":memory:".to_string(),
+        app_secret: secret.clone(),
+        cors_origin: "*".to_string(),
+        seed_demo: false,
+    };
+    let state = AppState::build(cfg).expect("in-memory state");
+    (build_router(state), secret)
+}
+
+async fn json_request(
+    app: &axum::Router,
+    method: Method,
+    uri: &str,
+    token: Option<&str>,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    let mut builder = Request::builder().method(method).uri(uri);
+    if let Some(tok) = token {
+        builder = builder.header("authorization", format!("Bearer {tok}"));
+    }
+    let req = if let Some(b) = body {
+        builder
+            .header("content-type", "application/json")
+            .body(Body::from(b.to_string()))
+            .unwrap()
+    } else {
+        builder.body(Body::empty()).unwrap()
+    };
+
+    let resp = app.clone().oneshot(req).await.unwrap();
+    let status = resp.status();
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    let val = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    (status, val)
+}
+
+#[tokio::test]
+async fn full_stack_api_flow_and_anticheat() {
+    let (app, secret) = test_app();
+
+    // 1. Health check
+    let (status, health) = json_request(&app, Method::GET, "/api/health", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(health["status"], "ok");
+
+    // 2. Guest provisioning
+    let (status, guest_resp) =
+        json_request(&app, Method::POST, "/api/auth/guest", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let guest_token = guest_resp["token"].as_str().unwrap().to_string();
+    assert_eq!(guest_resp["user"]["is_guest"], true);
+
+    // 3. List all 13 games
+    let (status, games) = json_request(&app, Method::GET, "/api/games", Some(&guest_token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(games.as_array().unwrap().len(), 13);
+
+    // 4. Start challenge & test anti-cheat timing rejection
+    let (status, start) = json_request(
+        &app,
+        Method::POST,
+        "/api/challenges/start",
+        Some(&guest_token),
+        Some(json!({ "game_id": "reaction_time", "mode": "ranked" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let challenge_token = start["challenge_token"].as_str().unwrap().to_string();
+
+    // Immediate submission violates reaction_time min_duration_ms (4000ms)
+    let (status, _) = json_request(
+        &app,
+        Method::POST,
+        "/api/runs",
+        Some(&guest_token),
+        Some(json!({
+            "challenge_token": challenge_token,
+            "game_id": "reaction_time",
+            "mode": "ranked",
+            "raw_value": 182.0,
+            "duration_ms": 4200
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // 5. Tampered signature challenge rejected
+    let (status, _) = json_request(
+        &app,
+        Method::POST,
+        "/api/runs",
+        Some(&guest_token),
+        Some(json!({
+            "challenge_token": "fake|reaction_time|1700000000000|123|deadbeef",
+            "game_id": "reaction_time",
+            "mode": "ranked",
+            "raw_value": 182.0,
+            "duration_ms": 5000
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // 6. Valid challenge with backdated issued_at (simulating real 5s run) -> accepted!
+    let parts: Vec<&str> = challenge_token.split('|').collect();
+    let old_ts = chrono::Utc::now().timestamp_millis() - 5000;
+    use hmac::{Hmac, Mac};
+    use sha2::Sha256;
+    let payload = format!("{}|{}|{}|{}", parts[0], parts[1], old_ts, parts[3]);
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
+    mac.update(payload.as_bytes());
+    let sig = hex::encode(mac.finalize().into_bytes());
+    let valid_token = format!("{payload}|{sig}");
+
+    let (status, run_resp) = json_request(
+        &app,
+        Method::POST,
+        "/api/runs",
+        Some(&guest_token),
+        Some(json!({
+            "challenge_token": valid_token,
+            "game_id": "reaction_time",
+            "mode": "ranked",
+            "raw_value": 185.0,
+            "duration_ms": 5000,
+            "metadata": { "trials": [180, 190, 185, 188, 182] }
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(run_resp["is_personal_best"], true);
+    assert!(run_resp["percentile"].as_f64().unwrap() > 80.0);
+
+    // Replay of same challenge token is rejected
+    let (status, _) = json_request(
+        &app,
+        Method::POST,
+        "/api/runs",
+        Some(&guest_token),
+        Some(json!({
+            "challenge_token": valid_token,
+            "game_id": "reaction_time",
+            "mode": "ranked",
+            "raw_value": 170.0,
+            "duration_ms": 5000
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    // 7. Daily challenge fetch + authoritative grading + duplicate daily lock
+    let (status, daily) =
+        json_request(&app, Method::GET, "/api/daily", Some(&guest_token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let day = daily["challenge"]["day_utc"].as_str().unwrap().to_string();
+    let (_, truth) = generate_daily(&day, &secret);
+
+    let (status, dsub) = json_request(
+        &app,
+        Method::POST,
+        "/api/daily/submit",
+        Some(&guest_token),
+        Some(json!({
+            "day_utc": day,
+            "count_guess": truth.count_actual,
+            "track_guess_y": truth.track_impact_y,
+            "angle_guess_deg": truth.angle_actual_deg,
+            "tempo_tap_intervals_ms": [truth.tempo_period_ms, truth.tempo_period_ms, truth.tempo_period_ms, truth.tempo_period_ms],
+            "split_guess_pct": truth.split_actual_pct,
+            "duration_ms": 40000
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(dsub["evaluation"]["total_score"], 100.0);
+    assert_eq!(dsub["evaluation"]["rank_grade"], "S+");
+    assert_eq!(dsub["current_streak"], 1);
+
+    // 8. Register account seamlessly upgrades guest & preserves runs/daily streak!
+    let (status, reg) = json_request(
+        &app,
+        Method::POST,
+        "/api/auth/register",
+        Some(&guest_token),
+        Some(json!({
+            "username": "neural_ace",
+            "password": "strongpassword123",
+            "display_name": "Neural Ace"
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let user_token = reg["token"].as_str().unwrap().to_string();
+    assert_eq!(reg["user"]["is_guest"], false);
+    assert_eq!(reg["user"]["username"], "neural_ace");
+
+    let (status, profile) =
+        json_request(&app, Method::GET, "/api/profile", Some(&user_token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(profile["total_daily_completed"], 1);
+    assert_eq!(profile["best_scores"].as_array().unwrap().len(), 6); // 1 reaction + 5 daily perceptual runs
+}

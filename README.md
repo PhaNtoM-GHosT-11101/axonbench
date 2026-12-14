@@ -1,0 +1,119 @@
+# AxonBench
+
+**High-Velocity Cognitive Telemetry & Daily Perceptual Calibration Arena**
+
+AxonBench unifies raw cognitive & motor hardware benchmarks (inspired by *Human Benchmark*) with daily psychophysical calibration challenges (inspired by *Perceptle*) inside a single **compiled native Rust executable** backed by SQLite WAL, an O(1) in-memory percentile histogram engine, WebSocket live telemetry, and a zero-bloat React + TypeScript + WebAudio frontend.
+
+---
+
+## Core Abstract Vision
+
+Traditional cognitive test sites feel clinical and static; modern daily puzzles feel fun and viral, yet lack scientific depth and persistent performance telemetry. **AxonBench** fuses both worlds into a cohesive human calibration loop:
+
+1. **Daily Calibration Gauntlet (Global UTC Seeded)**: Every UTC day (`YYYY-MM-DD`) generates a deterministic 5-round perceptual gauntlet (*Count, Track, Angle, Tempo, Split*). Every player worldwide receives the exact same challenge geometry, graded authoritatively server-side (`0–100` precision index, `S+ / S / A / B / C / D` rank, daily streaks, and spoiler-free emoji scorecard sharing).
+2. **13-Discipline Benchmark Arena (Unlimited Ranked Play)**: Test raw human reflex, spatial memory, working memory, typing flow, and sensory intuition anytime—graded against population distribution bell curves computed in microseconds.
+3. **Unified Neuro-Index (0–1000) & 5-Axis Cognitive Radar**: Combines personal bests across five pillars (*Reflex, Precision, Memory, Perception, Flow*) into an evolving radar profile and progression tier (*Initiate → Operative → Tactician → Prodigy → Savant → Apex*).
+4. **Zero-Friction Guest Play + Seamless Account Claim**: First-time visitors play immediately with persistent guest tokens, then claim a permanent username handle (Argon2id secured) at any time without losing a single historical run or daily streak.
+
+---
+
+## All 13 Disciplines
+
+### Cognitive & Motor Suite (8)
+| Discipline | Slug | Pillar | Metric | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **Hyper-Reflex** | `reaction_time` | Reflex | `ms` | 5-trial `performance.now()` visual reflex protocol with false-start detection |
+| **Precision Aim** | `aim_trainer` | Precision | `ms/target` | 30-target acquisition speed and cursor accuracy benchmark |
+| **Signal Sequence** | `sequence_memory` | Memory | `level` | Harmonic pentatonic light-and-tone pattern recall |
+| **Grid Matrix** | `visual_memory` | Memory | `level` | Expanding spatial square matrix memorization (3 lives) |
+| **Primate Recall** | `chimp_test` | Memory | `numbers` | Classic mask-after-first-tap working memory chimp benchmark |
+| **Digit Horizon** | `number_memory` | Memory | `digits` | Progressive digit string recall under timed exposure |
+| **Lexicon Pulse** | `verbal_memory` | Flow | `score` | High-speed `SEEN` vs `NEW` vocabulary classification (`S`/`N` hotkeys) |
+| **Velocity Keys** | `typing_speed` | Flow | `WPM` | Real-time net WPM and accuracy calibration over curated passages |
+
+### Perceptual & Psychophysical Lab (5)
+| Discipline | Slug | Pillar | Metric | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **Swarm Count** | `percept_count` | Perception | `pts` | Flashed dot-cluster numerosity governed by Weber's Law |
+| **Ghost Trajectory** | `percept_track` | Perception | `pts` | Occluded ballistic motion extrapolation (`dt = 1/120` physics parity) |
+| **Vector Lock** | `percept_angle` | Precision | `pts` | Angular orientation matching against flanking decoy bias rays |
+| **Pulse Metronome** | `percept_tempo` | Flow | `pts` | Audible/visual beat cue followed by silent continuation tapping |
+| **Chroma Split** | `percept_split` | Precision | `pts` | Unmarked span proportion slicing without ruler guides |
+
+---
+
+## Performance & Architecture
+
+- **Compiled Native Executable**: Written in **Rust** (`axum`, `tokio`, `rusqlite` bundled SQLite, `dashmap`, `argon2`, `blake3`, `tower-http`, `rust-embed`). Builds into a **single zero-dependency binary** containing both API server and Brotli/Gzip-served SPA assets.
+- **SQLite WAL + Memory-Mapped I/O**: Concurrent non-blocking reader pool + serialized WAL writer with `mmap_size = 256MB` and `synchronous = NORMAL`.
+- **O(1) Live Percentile Histograms**: In-memory 60-bin histograms initialized with calibrated psychophysical priors + hydrated from SQLite on boot deliver instant global percentiles and population bell curves without table scans.
+- **Anti-Cheat Integrity**:
+  - Single-use HMAC-SHA256 challenge tokens prevent fabricated/replayed runs and enforce physical minimum human durations.
+  - Daily Calibration rounds are scored **authoritatively on the server** from raw user guesses against deterministic UTC geometry.
+- **Real-Time Global Pulse**: Native WebSocket (`/ws/pulse`) streams live runs, personal bests, and online user counts across clients.
+- **Zero-Asset Procedural WebAudio**: All harmonic chimes, clicks, metronome beats, and victory chords are synthesized directly via WebAudio API (`0 KB` audio download).
+
+---
+
+## Quick Start
+
+### Prerequisites
+- **Rust** (1.85+ / Edition 2024) & Cargo
+- **Node.js** (20+) & npm
+
+### 1. Build & Run as One Native Executable
+```bash
+git clone https://github.com/PhaNtoM-GHosT-11101/axonbench.git
+cd axonbench
+./scripts/build.sh
+PORT=8080 ./target/release/axonbench-server
+```
+Open **http://localhost:8080** — the Rust executable serves everything (API, WebSocket, and SPA).
+
+### 2. Development Mode (Hot Reload)
+```bash
+./scripts/dev.sh
+```
+- Rust backend runs on `http://127.0.0.1:8080`
+- Vite dev server runs on `http://127.0.0.1:5173` (proxying `/api` and `/ws` automatically)
+
+### 3. Docker Deployment
+```bash
+docker compose up --build
+```
+
+### 4. Run Tests & Checks
+```bash
+make test
+```
+
+---
+
+## Repository Structure
+
+```text
+axonbench/
+├── crates/
+│   ├── axonbench-core/     # Shared Rust domain specs, Mulberry32 PRNG, daily generator, psychophysical scoring, histograms
+│   └── axonbench-server/   # Axum HTTP + WebSocket server, SQLite WAL pool, Argon2id auth, HMAC anti-cheat, static SPA embed
+├── web/                    # React 19 + TypeScript + Vite + Tailwind CSS v4 frontend & 13 interactive game engines
+├── docs/                   # Architecture, API Reference, Psychophysics Scoring Science, Contributing Guide
+├── scripts/                # Build & dev scripts
+├── Dockerfile              # Multi-stage minimal container image
+└── docker-compose.yml
+```
+
+---
+
+## Documentation Index
+
+- **[Architecture Deep Dive](docs/ARCHITECTURE.md)** — Backend design, SQLite WAL tuning, O(1) histograms, anti-cheat pipeline
+- **[REST & WebSocket API Reference](docs/API.md)** — Complete endpoint contracts and curl examples
+- **[Psychophysics & Scoring Science](docs/SCORING_SCIENCE.md)** — Mathematical formulas behind every metric, curve, and Neuro-Index
+- **[Contributing Guide](docs/CONTRIBUTING.md)** — How to add new cognitive/perceptual disciplines and submit PRs
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
