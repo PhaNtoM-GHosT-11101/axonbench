@@ -1,6 +1,6 @@
 # Public Deployment, Cloud Database, Gmail Login & Monetization Guide
 
-AxonBench is compiled into a **single native Rust binary** containing the API server, fast local SQLite WAL cache, optional **Turso (`libsql`) persistent cloud sync**, **Google Sign-In**, and the embedded responsive React + PWA frontend (ready for Windows, Linux, Android, iOS, and tablets).
+Human Benchmark v2 is compiled into a **single native Rust binary** (`human-benchmark-v2`) containing the API server, fast local SQLite WAL cache, optional **Turso (`libsql`) persistent cloud sync**, **Google Sign-In**, and the embedded responsive React + PWA frontend (ready for Windows, Linux, Android, iOS, and tablets).
 
 ---
 
@@ -14,19 +14,19 @@ Because Render's free web service has an ephemeral container filesystem, pair it
 2. Save the database URL (`libsql://...turso.io`) and the database token.
 
 ### B. Deploy Free on Render (`Dockerfile`)
-1. Push your fork/repo (`PhaNtoM-GHosT-11101/axonbench`) to GitHub.
-2. In Render → **New + → Web Service** → connect the repository → select **Docker** runtime on the **Free** plan.
-3. Add these environment variables in Render:
+1. Push your fork/repo (`PhaNtoM-GHosT-11101/human-benchmark-v2`) to GitHub.
+2. In Render → **New + → Blueprint** (uses [`render.yaml`](../render.yaml)) or **Web Service** → connect `PhaNtoM-GHosT-11101/human-benchmark-v2` on the **Free** plan (**Docker** runtime).
+3. Add/confirm these environment variables in Render:
    ```env
    HOST=0.0.0.0
    PORT=8080
-   DATABASE_PATH=/tmp/axonbench.db
+   DATABASE_PATH=/tmp/human-benchmark-v2.db
    APP_SECRET=replace-with-random-64-hex-chars
    SEED_DEMO=1
    TURSO_DATABASE_URL=libsql://your-db-name.turso.io
    TURSO_AUTH_TOKEN=your-turso-database-auth-token
    ```
-   On startup, AxonBench creates/migrates remote Turso tables, hydrates the local SQLite WAL cache in `/tmp`, and syncs every run, poll vote, and session to Turso in the background.
+   On startup, Human Benchmark v2 creates/migrates remote Turso tables, hydrates the local SQLite WAL cache in `/tmp`, and syncs every run, poll vote, and session to Turso in the background.
 
 *(Alternative hosts: Koyeb free tier, Oracle Cloud Always Free ARM VM, or Fly.io with a `/data` volume.)*
 
@@ -48,7 +48,7 @@ Because Render's free web service has an ephemeral container filesystem, pair it
 
 ## 3. Enabling Google AdSense (Zero Recompile Required)
 
-AxonBench includes policy-safe, zero-CLS ad placements (`Home`, `Post-Run Result Scorecard`, and `Global Standings`) that automatically stay hidden during active distraction-free Focus Mode gameplay.
+Human Benchmark v2 includes policy-safe, zero-CLS ad placements (`Home`, `Post-Run Result Scorecard`, and `Global Standings`) that automatically stay hidden during active distraction-free Focus Mode gameplay.
 
 Built-in compliance routes are already included:
 - `/privacy` — Privacy Policy (disclosing session storage & Google AdSense cookies)
@@ -58,7 +58,7 @@ Built-in compliance routes are already included:
 - `/robots.txt` — Crawler index policy
 
 ### Steps to Go Live with AdSense
-1. Deploy AxonBench to your custom public domain with HTTPS.
+1. Deploy Human Benchmark v2 to your custom public domain with HTTPS.
 2. Open Google AdSense → **Sites → Add site** and enter your domain.
 3. Paste your Publisher ID & Slot IDs as environment variables and restart the server:
    ```env

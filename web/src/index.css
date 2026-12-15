@@ -39,7 +39,7 @@
 }
 
 /* Vinyl Halftone Print Backdrop */
-.axon-bg {
+.hb2-bg {
   background-color: #0E0D0B;
   background-image:
     radial-gradient(rgba(255, 246, 229, 0.065) 1.25px, transparent 1.25px);

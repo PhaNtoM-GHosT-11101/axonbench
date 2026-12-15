@@ -16,12 +16,12 @@ interface AdSlotProps {
 
 function ensureAdSenseScript(clientId: string) {
   if (typeof document === 'undefined') return;
-  const existing = document.querySelector('script[data-axon-adsense="1"]');
+  const existing = document.querySelector('script[data-hb2-adsense="1"]');
   if (existing) return;
   const s = document.createElement('script');
   s.async = true;
   s.crossOrigin = 'anonymous';
-  s.setAttribute('data-axon-adsense', '1');
+  s.setAttribute('data-hb2-adsense', '1');
   s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(clientId)}`;
   document.head.appendChild(s);
 }

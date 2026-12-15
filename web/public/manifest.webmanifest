@@ -1,6 +1,6 @@
 {
-  "name": "AxonBench — Human Cognitive & Perceptual Benchmark",
-  "short_name": "AxonBench",
+  "name": "Human Benchmark v2 — Cognitive & Perceptual Benchmark",
+  "short_name": "HB v2",
   "description": "Measure reaction time, memory span, aim speed, typing WPM, and daily sensory acuity across age brackets.",
   "start_url": "/",
   "display": "standalone",

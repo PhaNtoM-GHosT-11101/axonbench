@@ -31,7 +31,7 @@ export function scorePerceptSplit(guessPct: number, actualPct: number): number {
   return Math.max(0, Math.min(100, Math.round(100 * Math.exp(-0.075 * Math.pow(err, 1.15)) * 10) / 10));
 }
 
-/** Exact fixed-step trajectory simulator mirroring crates/axonbench-core/src/daily.rs */
+/** Exact fixed-step trajectory simulator mirroring crates/human-benchmark-v2-core/src/daily.rs */
 export function simulateTrackTrajectory(params: {
   start_x: number;
   start_y: number;
@@ -116,7 +116,7 @@ export function buildDailyShareText(
     .join('\n');
   const pctLine = percentile ? ` | Top ${(100 - percentile).toFixed(1)}%` : '';
   return [
-    `AXONBENCH // DAILY #${evalData.challenge_number} (${evalData.day_utc})`,
+    `HUMAN BENCHMARK v2 // DAILY #${evalData.challenge_number} (${evalData.day_utc})`,
     `Score: ${evalData.total_score.toFixed(1)} / 100 [Rank ${evalData.rank_grade}]`,
     `${evalData.emoji_grid}`,
     breakdown,

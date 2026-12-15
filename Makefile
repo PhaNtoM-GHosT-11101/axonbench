@@ -7,7 +7,7 @@ dev:
 	./scripts/dev.sh
 
 run:
-	./target/release/axonbench-server
+	./target/release/human-benchmark-v2
 
 test:
 	cargo test --workspace
@@ -22,4 +22,4 @@ docker:
 
 clean:
 	cargo clean
-	rm -rf web/dist web/node_modules axonbench.db*
+	rm -rf web/dist web/node_modules human-benchmark-v2.db* axonbench.db*

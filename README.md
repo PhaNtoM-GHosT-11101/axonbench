@@ -1,14 +1,14 @@
-# AxonBench
+# Human Benchmark v2
 
 **High-Velocity Cognitive Telemetry & Daily Perceptual Calibration Arena**
 
-AxonBench unifies raw cognitive & motor hardware benchmarks (inspired by *Human Benchmark*) with daily psychophysical calibration challenges (inspired by *Perceptle*) inside a single **compiled native Rust executable** backed by SQLite WAL, an O(1) in-memory percentile histogram engine, WebSocket live telemetry, and a zero-bloat React + TypeScript + WebAudio frontend.
+Human Benchmark v2 unifies raw cognitive & motor hardware benchmarks (inspired by *Human Benchmark*) with daily psychophysical calibration challenges (inspired by *Perceptle*) inside a single **compiled native Rust executable** backed by SQLite WAL, optional persistent **Turso** sync, an O(1) in-memory percentile histogram engine, WebSocket live telemetry, Google Sign-In, and a zero-bloat React + TypeScript + WebAudio PWA frontend.
 
 ---
 
 ## Core Abstract Vision
 
-Traditional cognitive test sites feel clinical and static; modern daily puzzles feel fun and viral, yet lack scientific depth and persistent performance telemetry. **AxonBench** fuses both worlds into a cohesive human calibration loop:
+Traditional cognitive test sites feel clinical and static; modern daily puzzles feel fun and viral, yet lack scientific depth and persistent performance telemetry. **Human Benchmark v2** fuses both worlds into a cohesive human calibration loop:
 
 1. **Daily Calibration Gauntlet (`/daily`)**: Every UTC day (`YYYY-MM-DD`) generates a deterministic 5-round perceptual gauntlet (*Dot Swarm, Ball Track, Angle Match, Beat Tempo, Line Split*). Every player worldwide receives the exact same challenge geometry, with animated ground-truth reveals, authoritative server grading (`0–100` precision index, `S+ / S / A / B / C / D` rank), daily streaks, and spoiler-free emoji scorecard sharing.
 2. **3-Minute Cognitive Brain Sprint (`/combine`)**: Chain 5 core Human Benchmark disciplines (*Reaction Time → Aim Trainer → Chimp Test → Number Memory → Typing Speed*) into one seamless gauntlet producing a unified Cognitive Tier & Radar Report.
@@ -64,10 +64,10 @@ Traditional cognitive test sites feel clinical and static; modern daily puzzles 
 
 ### 1. Build & Run as One Native Executable
 ```bash
-git clone https://github.com/PhaNtoM-GHosT-11101/axonbench.git
-cd axonbench
+git clone https://github.com/PhaNtoM-GHosT-11101/human-benchmark-v2.git
+cd human-benchmark-v2
 ./scripts/build.sh
-PORT=8080 ./target/release/axonbench-server
+PORT=8080 ./target/release/human-benchmark-v2
 ```
 Open **http://localhost:8080** — the Rust executable serves everything (API, WebSocket, and SPA).
 
@@ -93,14 +93,15 @@ make test
 ## Repository Structure
 
 ```text
-axonbench/
+human-benchmark-v2/
 ├── crates/
-│   ├── axonbench-core/     # Shared Rust domain specs, Mulberry32 PRNG, daily generator, psychophysical scoring, histograms
-│   └── axonbench-server/   # Axum HTTP + WebSocket server, SQLite WAL pool, Argon2id auth, HMAC anti-cheat, static SPA embed
-├── web/                    # React 19 + TypeScript + Vite + Tailwind CSS v4 frontend & 13 interactive game engines
-├── docs/                   # Architecture, API Reference, Psychophysics Scoring Science, Contributing Guide
-├── scripts/                # Build & dev scripts
-├── Dockerfile              # Multi-stage minimal container image
+│   ├── human-benchmark-v2-core/     # Shared Rust domain specs, Mulberry32 PRNG, daily generator, psychophysical scoring, histograms
+│   └── human-benchmark-v2-server/   # Axum HTTP + WebSocket server, SQLite WAL + Turso sync, Google Sign-In, Argon2id auth, SPA embed
+├── render.yaml                      # One-click Render Free Docker Blueprint
+├── web/                             # React 19 + TypeScript + Vite + Tailwind CSS v4 PWA frontend & 13 interactive game engines
+├── docs/                            # Architecture, API Reference, Psychophysics Scoring Science, Deployment & Contributing Guide
+├── scripts/                         # Build & dev scripts
+├── Dockerfile                       # Multi-stage minimal container image
 └── docker-compose.yml
 ```
 

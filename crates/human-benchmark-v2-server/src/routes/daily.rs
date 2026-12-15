@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use axonbench_core::daily::{
+use human_benchmark_v2_core::daily::{
     current_utc_day, evaluate_daily, generate_daily, DailyChallengePublic, DailyEvaluation,
     DailyRoundOutcome, DailySubmissionPayload,
 };
-use axonbench_core::games::GameId;
+use human_benchmark_v2_core::games::GameId;
 use axum::{
     extract::{Query, State},
     http::HeaderMap,

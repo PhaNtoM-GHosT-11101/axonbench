@@ -48,7 +48,7 @@ impl Mulberry32 {
 pub fn daily_seed_hash(day_utc: &str, secret_salt: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(secret_salt.as_bytes());
-    hasher.update(b":axonbench-daily:");
+    hasher.update(b":hb2-daily:");
     hasher.update(day_utc.as_bytes());
     hex::encode(hasher.finalize())
 }

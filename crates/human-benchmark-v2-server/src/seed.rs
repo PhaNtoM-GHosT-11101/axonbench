@@ -1,6 +1,6 @@
-use axonbench_core::daily::{current_utc_day, evaluate_daily, generate_daily, DailySubmissionPayload};
-use axonbench_core::games::GameId;
-use axonbench_core::scoring::normalize_game_score;
+use human_benchmark_v2_core::daily::{current_utc_day, evaluate_daily, generate_daily, DailySubmissionPayload};
+use human_benchmark_v2_core::games::GameId;
+use human_benchmark_v2_core::scoring::normalize_game_score;
 use chrono::{Duration, Utc};
 use rusqlite::{params, Connection};
 use uuid::Uuid;

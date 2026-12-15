@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use axonbench_core::games::GameId;
-use axonbench_core::scoring::NeuroProfile;
+use human_benchmark_v2_core::games::GameId;
+use human_benchmark_v2_core::scoring::NeuroProfile;
 use axum::{
     extract::{Query, State},
     http::HeaderMap,

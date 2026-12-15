@@ -84,46 +84,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
-name = "axonbench-core"
-version = "1.0.0"
-dependencies = [
- "chrono",
- "hex",
- "serde",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "axonbench-server"
-version = "1.0.0"
-dependencies = [
- "argon2",
- "axonbench-core",
- "axum",
- "blake3",
- "chrono",
- "dashmap",
- "hex",
- "hmac",
- "http-body-util",
- "jsonwebtoken",
- "mime_guess",
- "rand 0.8.8",
- "reqwest",
- "rusqlite",
- "rust-embed",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
 name = "axum"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -710,6 +670,46 @@ name = "httpdate"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
+
+[[package]]
+name = "human-benchmark-v2-core"
+version = "1.0.0"
+dependencies = [
+ "chrono",
+ "hex",
+ "serde",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "human-benchmark-v2-server"
+version = "1.0.0"
+dependencies = [
+ "argon2",
+ "axum",
+ "blake3",
+ "chrono",
+ "dashmap",
+ "hex",
+ "hmac",
+ "http-body-util",
+ "human-benchmark-v2-core",
+ "jsonwebtoken",
+ "mime_guess",
+ "rand 0.8.8",
+ "reqwest",
+ "rusqlite",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
 
 [[package]]
 name = "hybrid-array"

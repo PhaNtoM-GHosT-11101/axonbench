@@ -83,6 +83,8 @@ struct PipelineResult {
 
 #[derive(Deserialize)]
 struct ExecuteResponse {
+    #[serde(rename = "type")]
+    op_type: Option<String>,
     result: Option<QueryResult>,
 }
 
@@ -209,7 +211,9 @@ impl TursoClient {
                     .unwrap_or_else(|| "Unknown Turso SQL error".to_string());
                 return Err(msg);
             }
-            if let Some(exec) = res.response {
+            if let Some(exec) = res.response
+                && exec.op_type.as_deref() != Some("close")
+            {
                 out.push(exec.result);
             }
         }
@@ -217,8 +221,9 @@ impl TursoClient {
     }
 
     pub async fn query_one(&self, sql: &str, args: Vec<HranaArg>) -> Result<QueryResult, String> {
-        let mut list = self.execute_batch(vec![RemoteStmt::new(sql, args)]).await?;
-        list.pop()
+        let list = self.execute_batch(vec![RemoteStmt::new(sql, args)]).await?;
+        list.into_iter()
+            .next()
             .flatten()
             .ok_or_else(|| "Missing Turso query result".to_string())
     }
@@ -229,5 +234,31 @@ impl TursoClient {
         {
             warn!("Turso schema check warning for `{sql}`: {e}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_pipeline_execute_followed_by_close() {
+        let sample = r#"{
+            "results": [
+                {"type":"ok","response":{"type":"execute","result":{"cols":[{"name":"ok"}],"rows":[[{"type":"integer","value":"1"}]]}}},
+                {"type":"ok","response":{"type":"close"}}
+            ]
+        }"#;
+        let parsed: PipelineResponse = serde_json::from_str(sample).expect("valid pipeline json");
+        let results: Vec<Option<QueryResult>> = parsed
+            .results
+            .into_iter()
+            .filter_map(|r| r.response)
+            .filter(|e| e.op_type.as_deref() != Some("close"))
+            .map(|e| e.result)
+            .collect();
+        assert_eq!(results.len(), 1);
+        let qr = results[0].as_ref().expect("query result");
+        assert_eq!(qr.rows[0][0].as_i64(), Some(1));
     }
 }

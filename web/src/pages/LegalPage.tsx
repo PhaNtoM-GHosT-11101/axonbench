@@ -8,7 +8,7 @@ interface LegalPageProps {
 }
 
 export function LegalPage({ mode, config, onNavigate }: LegalPageProps) {
-  const email = config?.contact_email ?? 'hello@axonbench.app';
+  const email = config?.contact_email ?? 'contact@humanbenchmarkv2.app';
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-stage-enter">
@@ -41,7 +41,7 @@ export function LegalPage({ mode, config, onNavigate }: LegalPageProps) {
             <p className="text-xs font-medium text-[#0E0D0B]/70">
               {mode === 'advertise'
                 ? 'AdSense setup, /ads.txt verification & direct sponsor slots'
-                : 'AxonBench · Public Cognitive & Perceptual Benchmark Platform'}
+                : 'Human Benchmark v2 · Public Cognitive & Perceptual Benchmark Platform'}
             </p>
           </div>
         </div>
@@ -54,7 +54,7 @@ export function LegalPage({ mode, config, onNavigate }: LegalPageProps) {
               1. Information You Provide
             </h2>
             <p>
-              When participating in AxonBench leaderboards or community polls, you may optionally enter a display name, age, username, and password. Display names, ages (grouped into brackets such as 18–24), scores, and poll votes are stored in our SQLite database to render rankings and population statistics. Passwords are hashed using Argon2id and never stored in plaintext.
+              When participating in Human Benchmark v2 leaderboards or community polls, you may optionally enter a display name, age, username, and password. Display names, ages (grouped into brackets such as 18–24), scores, and poll votes are stored in our SQLite database to render rankings and population statistics. Passwords are hashed using Argon2id and never stored in plaintext.
             </p>
           </section>
 
@@ -63,7 +63,7 @@ export function LegalPage({ mode, config, onNavigate }: LegalPageProps) {
               2. Browser Storage &amp; Session Tokens
             </h2>
             <p>
-              AxonBench stores a randomly generated session token in your browser&apos;s <code>localStorage</code> so your personal best scores, recent history, and daily calibration streaks persist across visits.
+              Human Benchmark v2 stores a randomly generated session token in your browser&apos;s <code>localStorage</code> so your personal best scores, recent history, and daily calibration streaks persist across visits.
             </p>
           </section>
 
@@ -125,7 +125,7 @@ export function LegalPage({ mode, config, onNavigate }: LegalPageProps) {
               3. Informational Entertainment Only
             </h2>
             <p>
-              AxonBench provides cognitive reaction, memory, and perceptual games for benchmarking and entertainment purposes only—not clinical or medical diagnosis.
+              Human Benchmark v2 provides cognitive reaction, memory, and perceptual games for benchmarking and entertainment purposes only—not clinical or medical diagnosis.
             </p>
           </section>
         </div>

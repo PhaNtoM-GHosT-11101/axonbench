@@ -149,7 +149,7 @@ export function App() {
   const isFocusArena = Boolean(activeGame);
 
   return (
-    <div className="min-h-screen flex flex-col axon-bg">
+    <div className="min-h-screen flex flex-col hb2-bg">
       {isFocusArena && activeGame ? (
         /* Ultra-Clean Distraction-Free Focus Header during Gameplay */
         <header className="sticky top-0 z-40 border-b border-[#FFF6E5]/10 bg-[#0E0D0B]/95 backdrop-blur-md">
@@ -289,7 +289,7 @@ export function App() {
             </button>
           </div>
           <div className="text-[#FFF6E5]/40">
-            AxonBench · Built with Rust + {publicConfig?.turso_enabled ? 'Turso + SQLite WAL' : 'SQLite WAL'}
+            Human Benchmark v2 · Built with Rust + {publicConfig?.turso_enabled ? 'Turso + SQLite WAL' : 'SQLite WAL'}
           </div>
         </footer>
       )}

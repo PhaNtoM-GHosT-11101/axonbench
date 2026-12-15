@@ -2,7 +2,7 @@
 
 Base URL: `http://localhost:8080/api` (and WebSocket `ws://localhost:8080/ws/pulse`)
 
-Authentication uses either `Authorization: Bearer <token>` or `X-Axon-Token: <token>`. Endpoints that mutate scores auto-provision a guest session if no token is provided.
+Authentication uses either `Authorization: Bearer <token>` or `X-HB2-Token: <token>`. Endpoints that mutate scores auto-provision a guest session if no token is provided.
 
 ---
 
@@ -13,7 +13,7 @@ Returns service uptime, active WebSocket connections, and total recorded runs.
 ```json
 {
   "status": "ok",
-  "service": "axonbench-server",
+  "service": "human-benchmark-v2",
   "version": "1.0.0",
   "uptime_sec": 42,
   "active_connections": 3,
@@ -23,7 +23,7 @@ Returns service uptime, active WebSocket connections, and total recorded runs.
 ```
 
 ### `GET /api/metrics`
-Prometheus-compatible metrics exposition (`axonbench_uptime_seconds`, `axonbench_active_ws`, `axonbench_total_runs`, `axonbench_active_challenge_nonces`).
+Prometheus-compatible metrics exposition (`hb2_uptime_seconds`, `hb2_active_ws`, `hb2_total_runs`, `hb2_active_challenge_nonces`).
 
 ### `GET /api/config/public`
 Returns runtime configuration (`ads_enabled`, `adsense_client`, `slots`, `direct_sponsor`, `contact_email`, `google_client_id`, `turso_enabled`).

@@ -6,10 +6,10 @@ use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use axonbench_core::daily::generate_daily;
-use axonbench_server::config::{AdConfig, AdSlotsConfig, AppConfig};
-use axonbench_server::routes::build_router;
-use axonbench_server::state::AppState;
+use human_benchmark_v2_core::daily::generate_daily;
+use human_benchmark_v2_server::config::{AdConfig, AdSlotsConfig, AppConfig};
+use human_benchmark_v2_server::routes::build_router;
+use human_benchmark_v2_server::state::AppState;
 
 async fn test_app() -> (axum::Router, String) {
     let secret = "integration-test-secret-key".to_string();

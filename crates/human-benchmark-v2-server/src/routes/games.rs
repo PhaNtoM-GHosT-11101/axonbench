@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use axonbench_core::games::{GameId, GameSpec};
-use axonbench_core::histogram::DistributionReport;
-use axonbench_core::scoring::{normalize_game_score, rank_grade, NeuroProfile};
+use human_benchmark_v2_core::games::{GameId, GameSpec};
+use human_benchmark_v2_core::histogram::DistributionReport;
+use human_benchmark_v2_core::scoring::{normalize_game_score, rank_grade, NeuroProfile};
 use axum::{
     extract::{Path, State},
     http::HeaderMap,

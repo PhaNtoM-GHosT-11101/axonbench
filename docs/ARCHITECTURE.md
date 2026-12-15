@@ -1,17 +1,17 @@
 # Architecture Deep Dive
 
-AxonBench is engineered around **sub-millisecond backend latency**, **single-binary deployability**, and **deterministic psychophysical integrity**.
+Human Benchmark v2 is engineered around **sub-millisecond backend latency**, **single-binary deployability**, and **deterministic psychophysical integrity**.
 
 ## 1. Crate & Workspace Layout
 
-- **`axonbench-core`** (`crates/axonbench-core`): Pure synchronous library crate with zero I/O dependencies. Contains:
+- **`human-benchmark-v2-core`** (`crates/human-benchmark-v2-core`): Pure synchronous library crate with zero I/O dependencies. Contains:
   - `games`: Metadata, units, optimization direction (`higher_is_better`), physical telemetry plausibility limits, and population prior parameters for all 13 disciplines.
   - `prng`: SHA-256 + `Mulberry32` deterministic generator matching client-side TypeScript arithmetic bit-for-bit.
   - `daily`: Deterministic UTC daily 5-round gauntlet generator (`generate_daily`) and authoritative server-side grader (`evaluate_daily`) + fixed-timestep ballistic trajectory simulator (`dt = 1/120s`).
   - `scoring`: Continuous psychophysical precision formulas, universal `0–100` normalization curves, grade mapping (`S+` to `D`), and 5-pillar `NeuroProfile` / `Neuro-Index` computation.
   - `histogram`: 60-bin O(1) percentile & bell-curve density tracker combining calibrated scientific baseline priors with live empirical `game_runs` data.
 
-- **`axonbench-server`** (`crates/axonbench-server`): Asynchronous HTTP/WebSocket runtime built on `tokio` and `axum`:
+- **`human-benchmark-v2-server`** (`crates/human-benchmark-v2-server`): Asynchronous HTTP/WebSocket runtime built on `tokio` and `axum` (compiles binary `human-benchmark-v2`):
   - **Storage (`db.rs`)**: Bundled SQLite 3 configured with:
     - `journal_mode = WAL`
     - `synchronous = NORMAL`
@@ -33,7 +33,7 @@ AxonBench is engineered around **sub-millisecond backend latency**, **single-bin
 ## 2. Anti-Cheat & Telemetry Integrity Pipeline
 
 ```text
-Client                         AxonBench Server
+Client                   Human Benchmark v2 Server
   │                                  │
   ├─ POST /api/challenges/start ────▶│ Issues HMAC-SHA256(id|game|ts|seed)
   │◀── challenge_token ──────────────┤

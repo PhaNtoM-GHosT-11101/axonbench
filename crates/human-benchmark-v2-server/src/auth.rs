@@ -29,7 +29,7 @@ pub fn extract_bearer_token(headers: &HeaderMap) -> Option<String> {
             return Some(trimmed.to_string());
         }
     }
-    if let Some(tok) = headers.get("x-axon-token")
+    if let Some(tok) = headers.get("x-hb2-token")
         && let Ok(s) = tok.to_str()
     {
         let trimmed = s.trim();

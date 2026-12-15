@@ -6,7 +6,7 @@ class SoundEngine {
 
   constructor() {
     try {
-      this.muted = localStorage.getItem('axon_muted') === '1';
+      this.muted = localStorage.getItem('hb2_muted') === '1';
     } catch {
       this.muted = false;
     }
@@ -19,7 +19,7 @@ class SoundEngine {
   public setMuted(val: boolean): void {
     this.muted = val;
     try {
-      localStorage.setItem('axon_muted', val ? '1' : '0');
+      localStorage.setItem('hb2_muted', val ? '1' : '0');
     } catch {
       // ignore storage failure
     }

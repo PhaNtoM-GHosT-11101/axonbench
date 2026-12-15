@@ -4,8 +4,8 @@ use std::sync::{
     Arc, RwLock,
 };
 
-use axonbench_core::games::GameId;
-use axonbench_core::histogram::GameHistogram;
+use human_benchmark_v2_core::games::GameId;
+use human_benchmark_v2_core::histogram::GameHistogram;
 use chrono::Utc;
 use dashmap::DashMap;
 use serde::Serialize;

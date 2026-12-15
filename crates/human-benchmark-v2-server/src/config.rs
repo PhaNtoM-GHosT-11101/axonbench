@@ -34,7 +34,7 @@ impl Default for AdConfig {
             slots: AdSlotsConfig::default(),
             ads_txt_content: None,
             direct_sponsor: None,
-            contact_email: "hello@axonbench.app".to_string(),
+            contact_email: "contact@humanbenchmarkv2.app".to_string(),
         }
     }
 }
@@ -70,7 +70,7 @@ impl AdConfig {
         };
 
         let contact_email =
-            opt_env("CONTACT_EMAIL").unwrap_or_else(|| "hello@axonbench.app".to_string());
+            opt_env("CONTACT_EMAIL").unwrap_or_else(|| "contact@humanbenchmarkv2.app".to_string());
 
         Self {
             ads_enabled,
@@ -122,7 +122,7 @@ impl AppConfig {
             .and_then(|s| s.parse::<u16>().ok())
             .unwrap_or(8080);
         let database_path =
-            env::var("DATABASE_PATH").unwrap_or_else(|_| "axonbench.db".to_string());
+            env::var("DATABASE_PATH").unwrap_or_else(|_| "human-benchmark-v2.db".to_string());
         let app_secret = env::var("APP_SECRET").unwrap_or_else(|_| {
             let mut bytes = [0u8; 32];
             rand::thread_rng().fill_bytes(&mut bytes);

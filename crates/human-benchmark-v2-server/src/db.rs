@@ -4,8 +4,8 @@ use std::sync::{
     Mutex,
 };
 
-use axonbench_core::games::GameId;
-use axonbench_core::scoring::{compute_neuro_profile, NeuroProfile};
+use human_benchmark_v2_core::games::GameId;
+use human_benchmark_v2_core::scoring::{compute_neuro_profile, NeuroProfile};
 use chrono::{NaiveDate, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -962,7 +962,7 @@ pub fn load_game_leaderboard(
     let mut out = Vec::new();
     for (idx, row) in rows.enumerate() {
         let (display_name, username, age, avatar_hue, score, raw_value, runs) = row?;
-        let tier = axonbench_core::scoring::rank_grade(score).to_string();
+        let tier = human_benchmark_v2_core::scoring::rank_grade(score).to_string();
         out.push(GlobalLeaderboardEntry {
             rank: idx + 1,
             display_name,

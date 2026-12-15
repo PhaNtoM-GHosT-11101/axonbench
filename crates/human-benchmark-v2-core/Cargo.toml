@@ -1,5 +1,5 @@
 [package]
-name = "axonbench-core"
+name = "human-benchmark-v2-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

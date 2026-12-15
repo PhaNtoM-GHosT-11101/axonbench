@@ -1,4 +1,4 @@
-use axonbench_core::games::GameId;
+use human_benchmark_v2_core::games::GameId;
 use chrono::Utc;
 use dashmap::DashMap;
 use hmac::{Hmac, Mac};

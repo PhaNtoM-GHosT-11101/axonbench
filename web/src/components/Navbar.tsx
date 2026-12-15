@@ -41,19 +41,24 @@ export function Navbar({
             width="28"
             height="28"
             viewBox="0 0 36 36"
-            className="w-7 h-7 sm:w-9 sm:h-9 group-hover:-rotate-12 transition-transform duration-200 shrink-0"
+            className="w-6 h-6 sm:w-9 sm:h-9 group-hover:-rotate-12 transition-transform duration-200 shrink-0"
           >
             <rect x="2" y="2" width="32" height="32" rx="8" fill="#D9FF00" stroke="#0E0D0B" strokeWidth="2.5" />
             <circle cx="13" cy="14" r="2.4" fill="#0E0D0B" />
             <circle cx="23" cy="14" r="2.4" fill="#0E0D0B" />
             <path d="M11 21 Q18 27 25 21" stroke="#0E0D0B" strokeWidth="2.8" strokeLinecap="round" fill="none" />
           </svg>
-          <span className="font-display font-extrabold text-sm sm:text-lg tracking-tight text-[#FFF6E5] whitespace-nowrap">
-            AXON<span className="text-[#D9FF00]">BENCH</span>
+          <span className="font-display font-extrabold text-[11px] sm:text-base tracking-tight text-[#FFF6E5] whitespace-nowrap flex items-center gap-1">
+            <span>
+              HUMAN <span className="text-[#D9FF00]">BENCHMARK</span>
+            </span>
+            <span className="px-1 py-0.5 rounded bg-[#FF4D2E] text-[#FFF6E5] text-[8px] sm:text-[10px] font-mono-tabular leading-none border border-[#0E0D0B]">
+              v2
+            </span>
           </span>
         </button>
 
-        <nav className="hidden md:flex items-center gap-1.5">
+        <nav className="hidden md:flex items-center gap-1">
           {navItems.map((item) => {
             const active =
               item.path === '/'
@@ -63,7 +68,7 @@ export function Navbar({
               <button
                 key={item.path}
                 onClick={() => onNavigate(item.path)}
-                className={`px-3 py-1.5 rounded-lg font-mono-tabular text-xs font-extrabold tracking-wide border-2 transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg font-mono-tabular text-xs font-extrabold tracking-wide border-2 whitespace-nowrap transition-all cursor-pointer ${
                   active
                     ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[3px_3px_0px_#FF4D2E] -translate-y-0.5'
                     : 'bg-transparent text-[#FFF6E5]/80 border-transparent hover:border-[#FFF6E5]/40 hover:text-white'
@@ -93,7 +98,7 @@ export function Navbar({
                 className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border border-black shrink-0"
                 style={{ backgroundColor: `hsl(${user.avatar_hue}, 95%, 62%)` }}
               />
-              <span className="text-[#FFF6E5] max-w-[54px] sm:max-w-[104px] truncate">{user.display_name}</span>
+              <span className="text-[#FFF6E5] max-w-[44px] sm:max-w-[96px] truncate">{user.display_name}</span>
               {user.age !== null ? (
                 <span className="px-1 sm:px-1.5 py-0.5 rounded bg-[#D9FF00] text-[#0E0D0B] text-[9px] sm:text-[10px] font-extrabold shrink-0">
                   {user.age}y

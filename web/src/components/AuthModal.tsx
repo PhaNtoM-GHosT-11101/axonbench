@@ -102,7 +102,7 @@ export function AuthModal({
                 ? 'Player Profile'
                 : tab === 'register'
                 ? 'Save Permanent Handle'
-                : 'Sign In to AxonBench'}
+                : 'Sign In to Human Benchmark v2'}
             </h2>
             <p className="text-xs font-medium text-[#0E0D0B]/70 mt-0.5">
               {tab === 'enter'

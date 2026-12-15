@@ -1,6 +1,6 @@
 # Psychophysics & Scoring Science
 
-Every discipline in AxonBench maps raw performance metrics onto a unified, calibrated `0.0–100.0` scale, allowing apples-to-apples comparison across milliseconds, levels, digits, WPM, and perceptual precision.
+Every discipline in Human Benchmark v2 maps raw performance metrics onto a unified, calibrated `0.0–100.0` scale, allowing apples-to-apples comparison across milliseconds, levels, digits, WPM, and perceptual precision.
 
 ## 1. Perceptual Precision Curves (0–100)
 

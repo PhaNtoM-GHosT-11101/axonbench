@@ -67,7 +67,7 @@ pub async fn health_check(State(state): State<Arc<AppState>>) -> Json<HealthResp
     let uptime_sec = (Utc::now().timestamp_millis() - state.started_at_ms).max(0) / 1000;
     Json(HealthResponse {
         status: "ok",
-        service: "axonbench-server",
+        service: "human-benchmark-v2",
         version: env!("CARGO_PKG_VERSION"),
         uptime_sec,
         active_connections: state.active_ws.load(Ordering::Relaxed),
@@ -83,17 +83,17 @@ pub async fn metrics(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     let nonces = state.used_nonces.len();
 
     format!(
-        "# HELP axonbench_uptime_seconds Server uptime in seconds\n\
-         # TYPE axonbench_uptime_seconds gauge\n\
-         axonbench_uptime_seconds {uptime}\n\
-         # HELP axonbench_active_ws Active WebSocket pulse subscribers\n\
-         # TYPE axonbench_active_ws gauge\n\
-         axonbench_active_ws {active}\n\
-         # HELP axonbench_total_runs Total validated game runs recorded\n\
-         # TYPE axonbench_total_runs counter\n\
-         axonbench_total_runs {runs}\n\
-         # HELP axonbench_active_challenge_nonces Tracked nonces in anti-replay cache\n\
-         # TYPE axonbench_active_challenge_nonces gauge\n\
-         axonbench_active_challenge_nonces {nonces}\n"
+        "# HELP hb2_uptime_seconds Server uptime in seconds\n\
+         # TYPE hb2_uptime_seconds gauge\n\
+         hb2_uptime_seconds {uptime}\n\
+         # HELP hb2_active_ws Active WebSocket pulse subscribers\n\
+         # TYPE hb2_active_ws gauge\n\
+         hb2_active_ws {active}\n\
+         # HELP hb2_total_runs Total validated game runs recorded\n\
+         # TYPE hb2_total_runs counter\n\
+         hb2_total_runs {runs}\n\
+         # HELP hb2_active_challenge_nonces Tracked nonces in anti-replay cache\n\
+         # TYPE hb2_active_challenge_nonces gauge\n\
+         hb2_active_challenge_nonces {nonces}\n"
     )
 }

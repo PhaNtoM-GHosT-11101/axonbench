@@ -14,7 +14,7 @@ import type {
   UserRecord,
 } from '../types/api';
 
-const TOKEN_KEY = 'axonbench_auth_token';
+const TOKEN_KEY = 'hb2_auth_token';
 
 export function getStoredToken(): string | null {
   try {

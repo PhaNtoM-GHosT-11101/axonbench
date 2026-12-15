@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: human-benchmark-v2
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_PATH
+        value: /tmp/human-benchmark-v2.db
+      - key: APP_SECRET
+        generateValue: true
+      - key: SEED_DEMO
+        value: "1"
+      - key: ADS_ENABLED
+        value: "1"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

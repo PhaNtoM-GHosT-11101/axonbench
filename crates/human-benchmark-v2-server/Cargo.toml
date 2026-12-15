@@ -1,11 +1,15 @@
 [package]
-name = "axonbench-server"
+name = "human-benchmark-v2-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[[bin]]
+name = "human-benchmark-v2"
+path = "src/main.rs"
+
 [dependencies]
-axonbench-core = { path = "../axonbench-core" }
+human-benchmark-v2-core = { path = "../human-benchmark-v2-core" }
 axum = { version = "0.8", features = ["ws", "macros"] }
 tokio = { version = "1", features = ["full"] }
 tower-http = { version = "0.6", features = ["compression-gzip", "compression-br", "cors", "trace"] }

@@ -7,7 +7,7 @@ cd "$ROOT_DIR"
 trap 'kill 0' EXIT
 
 echo "==> Starting Rust backend on :8080..."
-PORT=8080 cargo run -p axonbench-server &
+PORT=8080 cargo run -p human-benchmark-v2-server &
 
 echo "==> Starting Vite frontend dev server on :5173..."
 (cd web && npm run dev) &
