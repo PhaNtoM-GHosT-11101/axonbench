@@ -66,6 +66,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .nest("/api", api)
         .route("/ads.txt", get(health::ads_txt))
         .route("/robots.txt", get(health::robots_txt))
+        .route("/sitemap.xml", get(health::sitemap_xml))
         .route("/ws/pulse", get(ws::pulse_ws))
         .fallback(static_handler)
         .with_state(state)

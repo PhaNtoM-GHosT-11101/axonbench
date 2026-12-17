@@ -105,6 +105,7 @@ pub struct AppConfig {
     pub turso_url: Option<String>,
     pub turso_token: Option<String>,
     pub google_client_id: Option<String>,
+    pub public_base_url: Option<String>,
     pub ads: AdConfig,
 }
 
@@ -135,6 +136,9 @@ impl AppConfig {
         let turso_url = opt_env("TURSO_DATABASE_URL");
         let turso_token = opt_env("TURSO_AUTH_TOKEN");
         let google_client_id = opt_env("GOOGLE_CLIENT_ID");
+        let public_base_url = opt_env("PUBLIC_BASE_URL")
+            .map(|u| u.trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty());
 
         Self {
             host,
@@ -146,6 +150,7 @@ impl AppConfig {
             turso_url,
             turso_token,
             google_client_id,
+            public_base_url,
             ads: AdConfig::from_env(),
         }
     }

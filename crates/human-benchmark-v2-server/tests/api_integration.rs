@@ -23,6 +23,7 @@ async fn test_app() -> (axum::Router, String) {
         turso_url: None,
         turso_token: None,
         google_client_id: None,
+        public_base_url: None,
         ads: AdConfig::default(),
     };
     let state = AppState::build(cfg).await.expect("in-memory state");
@@ -281,6 +282,7 @@ async fn seeded_community_provides_initial_baseline() {
         turso_url: None,
         turso_token: None,
         google_client_id: None,
+        public_base_url: None,
         ads: AdConfig::default(),
     };
     let state = AppState::build(cfg).await.expect("seeded in-memory state");
@@ -325,6 +327,7 @@ async fn ads_txt_and_public_config_reflect_env_overrides() {
         turso_url: None,
         turso_token: None,
         google_client_id: Some("demo-client.apps.googleusercontent.com".to_string()),
+        public_base_url: Some("https://humanbenchmarkv2.example.com".to_string()),
         ads,
     };
     let app = build_router(AppState::build(cfg).await.expect("ads state"));
@@ -345,6 +348,26 @@ async fn ads_txt_and_public_config_reflect_env_overrides() {
     assert_eq!(resp.status(), StatusCode::OK);
     let body = String::from_utf8(resp.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
     assert!(body.contains("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0"));
+
+    // Verify /sitemap.xml & /robots.txt & per-route SEO injection
+    let req = Request::builder().method(Method::GET).uri("/sitemap.xml").body(Body::empty()).unwrap();
+    let resp = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let sm = String::from_utf8(resp.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(sm.contains("https://humanbenchmarkv2.example.com/play/reaction_time"));
+
+    let req = Request::builder().method(Method::GET).uri("/robots.txt").body(Body::empty()).unwrap();
+    let resp = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let robots = String::from_utf8(resp.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(robots.contains("Sitemap: https://humanbenchmarkv2.example.com/sitemap.xml"));
+
+    let req = Request::builder().method(Method::GET).uri("/play/reaction_time").body(Body::empty()).unwrap();
+    let resp = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let html = String::from_utf8(resp.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(html.contains("Reaction Time Test"));
+    assert!(html.contains("application/ld+json"));
 
     // Reject empty/unverified Google token cleanly without 500
     let (status, err) = json_request(

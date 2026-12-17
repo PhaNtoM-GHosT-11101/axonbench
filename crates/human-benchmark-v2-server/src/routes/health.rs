@@ -2,11 +2,12 @@ use std::sync::{atomic::Ordering, Arc};
 
 use axum::{
     extract::State,
-    http::header,
+    http::{header, HeaderMap},
     response::{IntoResponse, Response},
     Json,
 };
 use chrono::Utc;
+use human_benchmark_v2_core::games::GameId;
 use serde::Serialize;
 
 use crate::config::{AdSlotsConfig, DirectSponsorConfig};
@@ -44,10 +45,72 @@ pub async fn ads_txt(State(state): State<Arc<AppState>>) -> Response {
         .into_response()
 }
 
-pub async fn robots_txt() -> Response {
+pub fn resolve_base_url(headers: &HeaderMap, configured: Option<&str>) -> String {
+    if let Some(base) = configured {
+        return base.trim_end_matches('/').to_string();
+    }
+    let host = headers
+        .get("x-forwarded-host")
+        .or_else(|| headers.get(header::HOST))
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("human-benchmark-v2-08fx.onrender.com");
+    let proto = headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| {
+            if host.starts_with("localhost") || host.starts_with("127.0.0.1") {
+                "http"
+            } else {
+                "https"
+            }
+        });
+    format!("{proto}://{host}")
+}
+
+pub async fn robots_txt(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    let base = resolve_base_url(&headers, state.config.public_base_url.as_deref());
     (
         [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-        "User-agent: *\nAllow: /\n",
+        format!("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /ws/\n\nSitemap: {base}/sitemap.xml\n"),
+    )
+        .into_response()
+}
+
+pub async fn sitemap_xml(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    let base = resolve_base_url(&headers, state.config.public_base_url.as_deref());
+    let today = Utc::now().format("%Y-%m-%d").to_string();
+
+    let mut urls = vec![
+        (format!("{base}/"), "daily", "1.0"),
+        (format!("{base}/daily"), "daily", "0.9"),
+        (format!("{base}/combine"), "weekly", "0.9"),
+        (format!("{base}/leaderboard"), "daily", "0.9"),
+        (format!("{base}/archive"), "daily", "0.7"),
+    ];
+    for gid in GameId::ALL {
+        urls.push((format!("{base}/play/{}", gid.as_str()), "weekly", "0.85"));
+    }
+    urls.push((format!("{base}/advertise"), "monthly", "0.5"));
+    urls.push((format!("{base}/privacy"), "monthly", "0.3"));
+    urls.push((format!("{base}/terms"), "monthly", "0.3"));
+
+    let mut body = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
+    for (loc, freq, prio) in urls {
+        body.push_str(&format!(
+            "  <url>\n    <loc>{loc}</loc>\n    <lastmod>{today}</lastmod>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>\n"
+        ));
+    }
+    body.push_str("</urlset>\n");
+
+    (
+        [(header::CONTENT_TYPE, "application/xml; charset=utf-8")],
+        body,
     )
         .into_response()
 }

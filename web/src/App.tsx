@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
 import { Navbar } from './components/Navbar';
+import { SearchModal } from './components/SearchModal';
 import { displayTitle } from './games/registry';
 import {
   ensureGuestSession,
@@ -46,6 +47,7 @@ export function App() {
   const [publicConfig, setPublicConfig] = useState<PublicAdConfig | null>(null);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [authOpen, setAuthOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [authTab, setAuthTab] = useState<'enter' | 'register' | 'login'>('enter');
   const [profileRefreshTick, setProfileRefreshTick] = useState(0);
 
@@ -148,6 +150,44 @@ export function App() {
   const activeGame = activeGameSlug ? games.find((g) => g.slug === activeGameSlug) : null;
   const isFocusArena = Boolean(activeGame);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (!inInput && e.key === '/' && !isFocusArena) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFocusArena]);
+
+  useEffect(() => {
+    if (activeGame) {
+      document.title = `${displayTitle(activeGame)} — Human Benchmark v2`;
+    } else if (pathname === '/daily') {
+      document.title = 'Daily 5-Round Challenge — Human Benchmark v2';
+    } else if (pathname === '/combine') {
+      document.title = '5-Test Brain Sprint — Human Benchmark v2';
+    } else if (pathname === '/leaderboard') {
+      document.title = 'Global Leaderboard & Age Brackets — Human Benchmark v2';
+    } else if (pathname === '/archive') {
+      document.title = 'Daily Archive — Human Benchmark v2';
+    } else if (pathname === '/advertise') {
+      document.title = 'Advertise & AdSense Setup — Human Benchmark v2';
+    } else if (pathname === '/privacy') {
+      document.title = 'Privacy Policy — Human Benchmark v2';
+    } else if (pathname === '/terms') {
+      document.title = 'Terms of Service — Human Benchmark v2';
+    } else {
+      document.title = 'Human Benchmark v2 — Reaction Time, Aim, Memory & Brain Tests';
+    }
+  }, [pathname, activeGame]);
+
   return (
     <div className="min-h-screen flex flex-col hb2-bg">
       {isFocusArena && activeGame ? (
@@ -206,6 +246,7 @@ export function App() {
           muted={muted}
           onToggleMute={toggleMute}
           onOpenAuth={() => openAuthModal(user?.age ? 'register' : 'enter')}
+          onOpenSearch={() => setSearchOpen(true)}
         />
       )}
 
@@ -287,12 +328,23 @@ export function App() {
             <button onClick={() => navigate('/advertise')} className="hover:text-[#D9FF00] cursor-pointer">
               Advertise &amp; AdSense Setup
             </button>
+            <span>·</span>
+            <a href="/sitemap.xml" className="hover:text-[#D9FF00]">
+              Sitemap
+            </a>
           </div>
           <div className="text-[#FFF6E5]/40">
             Human Benchmark v2 · Built with Rust + {publicConfig?.turso_enabled ? 'Turso + SQLite WAL' : 'SQLite WAL'}
           </div>
         </footer>
       )}
+
+      <SearchModal
+        open={searchOpen}
+        games={games}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={navigate}
+      />
 
       <AuthModal
         open={authOpen}

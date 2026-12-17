@@ -112,6 +112,65 @@ export function AuthModal({
           </div>
         </div>
 
+        <div className="mb-4 rounded-2xl border-2 border-[#0E0D0B] bg-white p-3.5 space-y-2">
+          {currentUser?.has_google && currentUser.email ? (
+            <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular font-bold text-[#0E0D0B]">
+              <span>Signed in with Gmail:</span>
+              <span className="px-2 py-0.5 rounded bg-[#3DFFAE] border border-[#0E0D0B] truncate max-w-[210px]">
+                {currentUser.email}
+              </span>
+            </div>
+          ) : googleClientId ? (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-mono-tabular font-extrabold uppercase tracking-wider text-[#0E0D0B]/70 text-center">
+                Quick Sign Up / Login with Gmail
+              </div>
+              <GoogleSignInButton
+                clientId={googleClientId}
+                age={
+                  ageInput.trim() &&
+                  Number.isFinite(Number(ageInput)) &&
+                  Number(ageInput) >= 5 &&
+                  Number(ageInput) <= 120
+                    ? Math.round(Number(ageInput))
+                    : undefined
+                }
+                onAuthenticated={(u) => {
+                  onAuthenticated(u);
+                  onClose();
+                }}
+                onError={(msg) => setError(msg)}
+              />
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                    <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.23 1.16-3.25 0-6-2.2-6.98-5.15H1.01v3.14C3.03 21.15 7.21 24 12 24Z" />
+                    <path fill="#FBBC05" d="M5.02 14c-.25-.73-.39-1.52-.39-2.32s.14-1.59.39-2.32V6.22H1.01C.37 7.5 0 8.95 0 11.68s.37 4.18 1.01 5.46l4.01-3.14Z" />
+                    <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.03 2.85 1.01 7.01l4.01 3.14C6 6.95 8.75 4.75 12 4.75Z" />
+                  </svg>
+                  <span className="font-display font-extrabold text-xs text-[#0E0D0B]">
+                    Gmail / Google Sign-In
+                  </span>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-[#D9FF00] border border-[#0E0D0B] text-[9px] font-mono-tabular font-extrabold uppercase">
+                  NEEDS CLIENT ID
+                </span>
+              </div>
+              <p className="text-[11px] text-[#0E0D0B]/70 leading-snug">
+                Add <code className="font-bold">GOOGLE_CLIENT_ID</code> in Render env vars with Authorized JS Origin{' '}
+                <code className="font-bold break-all">
+                  {typeof window !== 'undefined' ? window.location.origin : 'https://human-benchmark-v2-08fx.onrender.com'}
+                </code>{' '}
+                to activate 1-tap Gmail login. Meanwhile, Name &amp; Age or Handle works immediately below!
+              </p>
+            </div>
+          )}
+        </div>
+
         <div className="grid grid-cols-3 gap-1.5 bg-[#E9DFC9] p-1.5 rounded-2xl mb-5 border-2 border-[#0E0D0B]">
           {(
             [
@@ -261,40 +320,6 @@ export function AuthModal({
               : 'Sign In & Sync Stats'}
           </button>
         </form>
-
-        {currentUser?.has_google && currentUser.email && (
-          <div className="mt-4 px-3.5 py-2 rounded-xl bg-[#3DFFAE]/35 border-2 border-[#0E0D0B] text-[11px] font-mono-tabular font-bold text-[#0E0D0B]">
-            Connected Gmail: {currentUser.email}
-          </div>
-        )}
-
-        {googleClientId ? (
-          <div className="mt-4 pt-4 border-t-2 border-dashed border-[#0E0D0B]/20 space-y-2.5">
-            <div className="text-center text-[11px] font-mono-tabular font-extrabold uppercase tracking-wider text-[#0E0D0B]/60">
-              or 1-tap sign in with Gmail
-            </div>
-            <GoogleSignInButton
-              clientId={googleClientId}
-              age={
-                ageInput.trim() &&
-                Number.isFinite(Number(ageInput)) &&
-                Number(ageInput) >= 5 &&
-                Number(ageInput) <= 120
-                  ? Math.round(Number(ageInput))
-                  : undefined
-              }
-              onAuthenticated={(u) => {
-                onAuthenticated(u);
-                onClose();
-              }}
-              onError={(msg) => setError(msg)}
-            />
-          </div>
-        ) : (
-          <div className="mt-4 pt-3 border-t border-dashed border-[#0E0D0B]/15 text-center text-[11px] font-mono-tabular text-[#0E0D0B]/55">
-            Gmail Sign-In ready (add <code className="font-bold">GOOGLE_CLIENT_ID</code> to enable)
-          </div>
-        )}
       </div>
     </div>
   );

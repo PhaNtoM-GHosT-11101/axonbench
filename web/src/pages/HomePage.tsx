@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Flame, Play, Sparkles, UserCheck, Zap } from 'lucide-react';
+import { ArrowRight, Flame, Play, Search, Sparkles, UserCheck, X, Zap } from 'lucide-react';
 import { AdSlot } from '../components/AdSlot';
 import { CardArtwork } from '../components/CardArtwork';
 import { CommunityPulseSection } from '../components/CommunityPulseSection';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
-import { DISCIPLINE_META } from '../games/registry';
+import { DISCIPLINE_META, PILLAR_STYLES } from '../games/registry';
 import { ageBracket, formatRawMetric } from '../lib/scoring';
 import type {
   CommunitySnapshot,
   DailyFetchResponse,
   GameCatalogItem,
+  Pillar,
   ProfileResponse,
   PublicAdConfig,
   UserRecord,
@@ -43,6 +44,8 @@ export function HomePage({
   onOpenAuth,
 }: HomePageProps) {
   const [tab, setTab] = useState<'all' | 'cognitive' | 'perceptual'>('all');
+  const [pillarFilter, setPillarFilter] = useState<'all' | Pillar>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [quickName, setQuickName] = useState('');
   const [quickAge, setQuickAge] = useState('');
   const [entering, setEntering] = useState(false);
@@ -50,7 +53,15 @@ export function HomePage({
 
   const cognitive = games.filter((g) => g.category === 'cognitive');
   const perceptual = games.filter((g) => g.category === 'perceptual');
-  const shown = tab === 'cognitive' ? cognitive : tab === 'perceptual' ? perceptual : games;
+  const baseCategory = tab === 'cognitive' ? cognitive : tab === 'perceptual' ? perceptual : games;
+  const trimmedQ = searchQuery.trim().toLowerCase();
+  const shown = baseCategory.filter((g) => {
+    if (pillarFilter !== 'all' && g.pillar !== pillarFilter) return false;
+    if (!trimmedQ) return true;
+    const meta = DISCIPLINE_META[g.id];
+    const hay = `${meta.plainTitle} ${meta.codename} ${meta.howToPlay} ${g.pillar} ${g.unit} ${g.slug}`.toLowerCase();
+    return hay.includes(trimmedQ);
+  });
 
   const neuro = profile?.neuro_profile;
   const recentRuns = profile?.recent_runs ?? [];
@@ -182,18 +193,32 @@ export function HomePage({
                   {entering ? 'Joining...' : 'Join Arena →'}
                 </button>
               </div>
-              {publicConfig?.google_client_id && onGoogleAuthenticated && (
-                <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-[#0E0D0B]/15">
-                  <span className="text-[11px] font-mono-tabular font-bold text-[#0E0D0B]/65">
-                    Or sign in with your Gmail account:
-                  </span>
+              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-[#0E0D0B]/15">
+                <span className="text-[11px] font-mono-tabular font-bold text-[#0E0D0B]/65">
+                  Or sign up / sign in with Gmail:
+                </span>
+                {publicConfig?.google_client_id && onGoogleAuthenticated ? (
                   <GoogleSignInButton
                     clientId={publicConfig.google_client_id}
                     onAuthenticated={onGoogleAuthenticated}
                     onError={(msg) => setEnterError(msg)}
                   />
-                </div>
-              )}
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenAuth}
+                    className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#D9FF00] border-2 border-[#0E0D0B] shadow-[2px_2px_0px_#0E0D0B] text-xs font-display font-extrabold text-[#0E0D0B] cursor-pointer transition"
+                  >
+                    <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                      <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.23 1.16-3.25 0-6-2.2-6.98-5.15H1.01v3.14C3.03 21.15 7.21 24 12 24Z" />
+                      <path fill="#FBBC05" d="M5.02 14c-.25-.73-.39-1.52-.39-2.32s.14-1.59.39-2.32V6.22H1.01C.37 7.5 0 8.95 0 11.68s.37 4.18 1.01 5.46l4.01-3.14Z" />
+                      <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.03 2.85 1.01 7.01l4.01 3.14C6 6.95 8.75 4.75 12 4.75Z" />
+                    </svg>
+                    Continue with Gmail
+                  </button>
+                )}
+              </div>
               {enterError && (
                 <div className="text-xs font-bold text-[#FF4D2E]">{enterError}</div>
               )}
@@ -353,9 +378,34 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Clean, Un-Clustered 3-Column Game Grid */}
-      <section className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Non-intrusive Policy-Safe Ad Slot right below Hero (Zero active-game interference) */}
+      <AdSlot placement="home" config={publicConfig} onNavigate={onNavigate} />
+
+      {/* Searchable, Filterable 3-Column Game Grid */}
+      <section className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-[#D9FF00] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search tests: reaction, aim, chimp, typing, memory..."
+              aria-label="Search cognitive benchmarks"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#171512] border-2 border-[#FFF6E5]/25 focus:border-[#D9FF00] text-base sm:text-xs font-mono-tabular text-[#FFF6E5] placeholder:text-[#FFF6E5]/45 focus:outline-none transition"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#FFF6E5]/60 hover:text-[#D9FF00] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
@@ -367,7 +417,7 @@ export function HomePage({
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`px-4 py-2 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl font-mono-tabular text-xs font-extrabold border-2 transition cursor-pointer ${
                   tab === id
                     ? 'bg-[#D9FF00] text-[#0E0D0B] border-[#0E0D0B] shadow-[3px_3px_0px_#FF73E6]'
                     : 'bg-[#171512] text-[#FFF6E5] border-[#FFF6E5]/25 hover:border-[#FFF6E5]'
@@ -377,13 +427,67 @@ export function HomePage({
               </button>
             ))}
           </div>
+        </div>
 
-          <span className="font-mono-tabular text-xs text-[#FFF6E5]/55">
-            Distraction-free Focus Mode in every test
+        {/* Cognitive Pillar Quick Chips */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPillarFilter('all')}
+              className={`px-2.5 py-1 rounded-lg font-mono-tabular text-[11px] font-bold border transition cursor-pointer ${
+                pillarFilter === 'all'
+                  ? 'bg-[#FFF6E5] text-[#0E0D0B] border-[#0E0D0B]'
+                  : 'bg-[#171512] text-[#FFF6E5]/70 border-[#FFF6E5]/15 hover:border-[#FFF6E5]/40'
+              }`}
+            >
+              All Pillars
+            </button>
+            {(['reflex', 'memory', 'precision', 'perception', 'flow'] as const).map((p) => {
+              const st = PILLAR_STYLES[p];
+              const active = pillarFilter === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPillarFilter(active ? 'all' : p)}
+                  className={`px-2.5 py-1 rounded-lg font-mono-tabular text-[11px] font-extrabold border transition cursor-pointer ${
+                    active ? `${st.color} shadow-[2px_2px_0px_#FFF6E5]` : 'bg-[#171512] text-[#FFF6E5]/70 border-[#FFF6E5]/15 hover:border-[#FFF6E5]/40'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="font-mono-tabular text-[11px] text-[#FFF6E5]/55">
+            Showing {shown.length} of {games.length} · Focus Mode
           </span>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {shown.length === 0 ? (
+          <div className="arena-stage rounded-3xl p-8 text-center space-y-3">
+            <div className="font-display font-extrabold text-lg text-[#FFF6E5]">
+              No benchmark matched &ldquo;{searchQuery}&rdquo;
+            </div>
+            <p className="text-xs text-[#FFF6E5]/65">
+              Try searching &ldquo;reaction&rdquo;, &ldquo;aim&rdquo;, &ldquo;typing&rdquo;, &ldquo;memory&rdquo;, or reset filters.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setTab('all');
+                setPillarFilter('all');
+              }}
+              className="px-4 py-2 btn-primary text-xs cursor-pointer"
+            >
+              Show All {games.length} Benchmarks
+            </button>
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {shown.map((game) => {
             const meta = DISCIPLINE_META[game.id];
             return (
@@ -433,11 +537,9 @@ export function HomePage({
               </button>
             );
           })}
-        </div>
+          </div>
+        )}
       </section>
-
-      {/* Non-intrusive Policy-Safe Ad Slot outside Active Gameplay */}
-      <AdSlot placement="home" config={publicConfig} onNavigate={onNavigate} />
 
       {/* Interactive Community Poll & Age Bracket Data Pool */}
       <CommunityPulseSection
@@ -447,6 +549,61 @@ export function HomePage({
         onNavigate={onNavigate}
         onOpenAuth={onOpenAuth}
       />
+
+      {/* Searchable Reference & FAQ Guide for Cognitive Benchmarks */}
+      <section className="rounded-3xl border-2 border-[#FFF6E5]/15 bg-[#15130F] p-5 sm:p-7 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display font-extrabold text-lg sm:text-xl text-[#FFF6E5]">
+              About Human Benchmark v2 &amp; Cognitive Norms
+            </h2>
+            <p className="text-xs text-[#FFF6E5]/65 mt-0.5">
+              Science-backed reaction time, working memory, typing speed, and perceptual precision benchmarks.
+            </p>
+          </div>
+          <a
+            href="/sitemap.xml"
+            className="text-[11px] font-mono-tabular font-bold text-[#3DFFAE] hover:underline"
+          >
+            Indexed Sitemap →
+          </a>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-4 text-xs leading-relaxed">
+          <div className="rounded-2xl bg-[#0E0D0B] border border-[#FFF6E5]/12 p-4 space-y-1.5">
+            <h3 className="font-display font-extrabold text-sm text-[#D9FF00]">
+              What is a good human reaction time score?
+            </h3>
+            <p className="text-[#FFF6E5]/75">
+              Most adults average <strong>240–270 ms</strong> on visual reaction tests. Sub-<strong>200 ms</strong> ranks near the top tier for FPS gamers and sprinters, while audio cues typically fire 20–40 ms faster than visual flashes.
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[#0E0D0B] border border-[#FFF6E5]/12 p-4 space-y-1.5">
+            <h3 className="font-display font-extrabold text-sm text-[#3DFFAE]">
+              How do Chimp Test &amp; Working Memory work?
+            </h3>
+            <p className="text-[#FFF6E5]/75">
+              Adult short-term span averages around 7 digits (Number Memory) and 8–9 items on masked Chimp grids. Practiced players reach 11+ items using rapid spatial chunking.
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[#0E0D0B] border border-[#FFF6E5]/12 p-4 space-y-1.5">
+            <h3 className="font-display font-extrabold text-sm text-[#FF73E6]">
+              How is the 0–1000 Neuro-Index calculated?
+            </h3>
+            <p className="text-[#FFF6E5]/75">
+              Every test maps raw performance onto a calibrated 0–100 curve across five pillars (<strong>Reflex, Memory, Precision, Perception, Flow</strong>) and combines them with breadth across all 13 benchmarks.
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[#0E0D0B] border border-[#FFF6E5]/12 p-4 space-y-1.5">
+            <h3 className="font-display font-extrabold text-sm text-[#00D4FF]">
+              Why compare across age brackets (&lt;18 to 45+)?
+            </h3>
+            <p className="text-[#FFF6E5]/75">
+              Simple motor latency shifts gently with age while vocabulary recognition and perceptual estimation stay sharp well into adulthood. Tag your age or Gmail account to track your peer cohort live.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
