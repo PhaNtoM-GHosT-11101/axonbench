@@ -55,7 +55,7 @@ pub fn resolve_base_url(headers: &HeaderMap, configured: Option<&str>) -> String
         .and_then(|v| v.to_str().ok())
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("human-benchmark-v2-08fx.onrender.com");
+        .unwrap_or("human-benchmark-v2.onrender.com");
     let proto = headers
         .get("x-forwarded-proto")
         .and_then(|v| v.to_str().ok())

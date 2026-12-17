@@ -137,7 +137,12 @@ fn replace_tag_or_attr(html: &str, prefix: &str, suffix: &str, replacement: &str
     html.to_string()
 }
 
-fn render_seo_html(raw_bytes: &[u8], base_url: &str, path: &str) -> Vec<u8> {
+fn render_seo_html(
+    raw_bytes: &[u8],
+    base_url: &str,
+    path: &str,
+    site_verification: Option<&str>,
+) -> Vec<u8> {
     let Ok(mut html) = String::from_utf8(raw_bytes.to_vec()) else {
         return raw_bytes.to_vec();
     };
@@ -233,12 +238,26 @@ fn render_seo_html(raw_bytes: &[u8], base_url: &str, path: &str) -> Vec<u8> {
         ]
     });
 
+    let og_image = escape_html_attr(&format!("{base_url}/og-card.png"));
+    let verification_tag = site_verification
+        .map(|code| {
+            format!(
+                "<meta name=\"google-site-verification\" content=\"{}\" />\n    ",
+                escape_html_attr(code)
+            )
+        })
+        .unwrap_or_default();
+
     let seo_head_extra = format!(
-        "<link rel=\"canonical\" href=\"{esc_canon}\" />\n    \
+        "{verification_tag}<link rel=\"canonical\" href=\"{esc_canon}\" />\n    \
          <meta name=\"robots\" content=\"index, follow, max-image-preview:large\" />\n    \
          <meta name=\"keywords\" content=\"{esc_kw}\" />\n    \
          <meta property=\"og:site_name\" content=\"Human Benchmark v2\" />\n    \
          <meta property=\"og:url\" content=\"{esc_canon}\" />\n    \
+         <meta property=\"og:image\" content=\"{og_image}\" />\n    \
+         <meta property=\"og:image:width\" content=\"1200\" />\n    \
+         <meta property=\"og:image:height\" content=\"630\" />\n    \
+         <meta name=\"twitter:image\" content=\"{og_image}\" />\n    \
          <script type=\"application/ld+json\">{}</script>\n  </head>",
         json_ld
     );
@@ -271,7 +290,12 @@ pub async fn static_handler(
         && let Some(index) = StaticAssets::get("index.html")
     {
         let base_url = resolve_base_url(&headers, state.config.public_base_url.as_deref());
-        let body = render_seo_html(&index.data, &base_url, raw_path);
+        let body = render_seo_html(
+            &index.data,
+            &base_url,
+            raw_path,
+            state.config.google_site_verification.as_deref(),
+        );
         return serve_embedded("index.html", body);
     }
 

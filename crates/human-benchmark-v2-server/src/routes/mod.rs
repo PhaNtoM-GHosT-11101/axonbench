@@ -70,9 +70,31 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/ws/pulse", get(ws::pulse_ws))
         .fallback(static_handler)
         .with_state(state)
+        .layer(middleware::from_fn(security_headers_mw))
         .layer(CompressionLayer::new())
         .layer(cors)
         .layer(TraceLayer::new_for_http())
+}
+
+async fn security_headers_mw(req: Request, next: Next) -> Response {
+    let mut resp = next.run(req).await;
+    let headers = resp.headers_mut();
+    headers.insert("x-content-type-options", "nosniff".parse().unwrap());
+    headers.insert("x-frame-options", "SAMEORIGIN".parse().unwrap());
+    headers.insert("referrer-policy", "strict-origin-when-cross-origin".parse().unwrap());
+    headers.insert(
+        "permissions-policy",
+        "camera=(), microphone=(), geolocation=()".parse().unwrap(),
+    );
+    headers.insert(
+        "cross-origin-opener-policy",
+        "same-origin-allow-popups".parse().unwrap(),
+    );
+    headers.insert(
+        "strict-transport-security",
+        "max-age=31536000; includeSubDomains".parse().unwrap(),
+    );
+    resp
 }
 
 async fn rate_limit_mw(
@@ -107,13 +129,8 @@ async fn rate_limit_mw(
     if !state.check_rate_limit(&bucket_key, cap, rate) {
         return Err(AppError::too_many_requests());
     }
-    let mut resp = next.run(req).await;
-    let headers = resp.headers_mut();
-    headers.insert("x-content-type-options", "nosniff".parse().unwrap());
-    headers.insert("x-frame-options", "DENY".parse().unwrap());
-    headers.insert("referrer-policy", "strict-origin-when-cross-origin".parse().unwrap());
     let _ = StatusCode::OK;
-    Ok(resp)
+    Ok(next.run(req).await)
 }
 
 pub async fn resolve_optional_user(

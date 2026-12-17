@@ -24,6 +24,7 @@ async fn test_app() -> (axum::Router, String) {
         turso_token: None,
         google_client_id: None,
         public_base_url: None,
+        google_site_verification: None,
         ads: AdConfig::default(),
     };
     let state = AppState::build(cfg).await.expect("in-memory state");
@@ -283,6 +284,7 @@ async fn seeded_community_provides_initial_baseline() {
         turso_token: None,
         google_client_id: None,
         public_base_url: None,
+        google_site_verification: None,
         ads: AdConfig::default(),
     };
     let state = AppState::build(cfg).await.expect("seeded in-memory state");
@@ -328,6 +330,7 @@ async fn ads_txt_and_public_config_reflect_env_overrides() {
         turso_token: None,
         google_client_id: Some("demo-client.apps.googleusercontent.com".to_string()),
         public_base_url: Some("https://humanbenchmarkv2.example.com".to_string()),
+        google_site_verification: Some("verify-token-demo".to_string()),
         ads,
     };
     let app = build_router(AppState::build(cfg).await.expect("ads state"));
@@ -368,6 +371,13 @@ async fn ads_txt_and_public_config_reflect_env_overrides() {
     let html = String::from_utf8(resp.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
     assert!(html.contains("Reaction Time Test"));
     assert!(html.contains("application/ld+json"));
+    assert!(html.contains("https://humanbenchmarkv2.example.com/og-card.png"));
+    assert!(html.contains("verify-token-demo"));
+
+    let req = Request::builder().method(Method::GET).uri("/og-card.png").body(Body::empty()).unwrap();
+    let resp = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(resp.headers().get("x-content-type-options").unwrap(), "nosniff");
 
     // Reject empty/unverified Google token cleanly without 500
     let (status, err) = json_request(

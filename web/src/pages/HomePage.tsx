@@ -283,13 +283,24 @@ export function HomePage({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="font-mono-tabular text-[11px] font-bold underline text-[#FFF6E5]/85 hover:text-[#D9FF00] cursor-pointer"
-            >
-              Edit
-            </button>
+            <div className="flex items-center gap-2">
+              {!user?.has_google && (
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="px-2 py-1 rounded-lg bg-[#FFF6E5] hover:bg-[#D9FF00] text-[#0E0D0B] border-2 border-[#0E0D0B] font-mono-tabular text-[10px] font-extrabold cursor-pointer transition"
+                >
+                  Connect Gmail
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="font-mono-tabular text-[11px] font-bold underline text-[#FFF6E5]/85 hover:text-[#D9FF00] cursor-pointer"
+              >
+                Edit
+              </button>
+            </div>
           </div>
 
           <div className="flex items-baseline justify-between gap-4">
